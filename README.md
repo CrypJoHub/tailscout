@@ -58,6 +58,20 @@ All data shown in the product is attributed: "Data by CoinGecko API".
   within a day, so pool age/survival and liquidity depth are first-class
   signals, and every card links out to the live Solana pool.
 
+## Screenshots
+
+The live feed — every Solana long-tail token scored 0–100 with a plain-English explanation:
+
+![TailScout feed](docs/feed.png)
+
+Every score shows its working — open "Why this score?" for the full audit trail, including the holder-concentration check:
+
+![Why this score](docs/why-score.png)
+
+Star tokens into a personal watchlist and filter the feed to just them:
+
+![Watchlist](docs/watchlist.png)
+
 ## Setup
 
 ```sh
