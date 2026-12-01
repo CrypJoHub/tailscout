@@ -17,27 +17,28 @@ async function buildFeed() {
   if (cache.data && Date.now() - cache.at < 60_000) return cache.data;
   const [trending, fresh] = await Promise.all([trendingSolanaPools(), newSolanaPools()]);
   const seen = new Set();
-  const out = [];
+  const scored = [];
   for (const p of [...trending, ...fresh]) {
     const t = normalisePool(p);
     if (!t.poolAddress || seen.has(t.poolAddress) || t.liquidityUsd < 10_000) continue;
     seen.add(t.poolAddress);
-    const s = scoreToken(t);
-    out.push({
-      name: t.name, symbol: t.tokenSymbol, poolAddress: t.poolAddress,
-      priceUsd: t.priceUsd, fdvUsd: t.fdvUsd, liquidityUsd: t.liquidityUsd,
-      volume24: t.volume.h24, change24: t.change.h24, change1h: t.change.h1,
-      buys24: t.buys24, sells24: t.sells24,
-      createdAt: t.createdAt, score: s.score, reasons: s.reasons, flags: s.flags,
-      verdict: null, explanation: null, // filled after enrichment below
-      poolUrl: `https://www.geckoterminal.com/solana/pools/${t.poolAddress}`,
-    });
+    scored.push({ ...t, ...scoreToken(t) });
   }
-  out.sort((a, b) => b.score - a.score);
-  const enriched = await enrichTop(out, 10);
-  for (const e of enriched) { e.verdict = verdict(e.score); e.explanation = explainToken(e); }
-  cache = { at: Date.now(), data: enriched.slice(0, 30) };
-  return cache.data;
+  scored.sort((a, b) => b.score - a.score);
+  const enriched = await enrichTop(scored, 10);
+  const data = enriched.slice(0, 30).map((t) => ({
+    name: t.name, symbol: t.tokenSymbol, poolAddress: t.poolAddress,
+    tokenName: t.tokenName ?? null, imageUrl: t.imageUrl ?? null,
+    top10HolderPct: t.top10HolderPct ?? null,
+    priceUsd: t.priceUsd, fdvUsd: t.fdvUsd, liquidityUsd: t.liquidityUsd,
+    volume24: t.volume.h24, change24: t.change.h24, change1h: t.change.h1,
+    buys24: t.buys24, sells24: t.sells24,
+    createdAt: t.createdAt, score: t.score, reasons: t.reasons, flags: t.flags,
+    verdict: verdict(t.score), explanation: explainToken(t),
+    poolUrl: `https://www.geckoterminal.com/solana/pools/${t.poolAddress}`,
+  }));
+  cache = { at: Date.now(), data };
+  return data;
 }
 
 const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
