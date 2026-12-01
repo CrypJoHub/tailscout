@@ -119,3 +119,10 @@ export function holderConcentration(holders, n = 10) {
   if (!pct.length || pct.every((p) => !p)) return null;
   return pct.reduce((a, b) => a + b, 0);
 }
+
+// All DEX pools for one token (CoinGecko onchain API), best first.
+// Used by contract-address search: pick the deepest pool and score it.
+export async function tokenPools(tokenAddress) {
+  const j = await getJson(`${GT_BASE}/networks/solana/tokens/${tokenAddress}/pools`, keyHeaders());
+  return j.data ?? [];
+}
