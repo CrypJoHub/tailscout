@@ -1,0 +1,13 @@
+# Render blueprint — deploy TailScout as a free web service from this repo.
+# The CoinGecko key is entered as a secret env var in the Render dashboard
+# (sync: false) — it is never stored in this repo.
+services:
+  - type: web
+    name: tailscout
+    runtime: node
+    plan: free
+    buildCommand: ""
+    startCommand: node src/server.js
+    envVars:
+      - key: COINGECKO_API_KEY
+        sync: false
