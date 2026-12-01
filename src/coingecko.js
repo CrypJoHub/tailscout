@@ -1,0 +1,121 @@
+// CoinGecko data layer for TailScout.
+// Primary source: GeckoTerminal API (CoinGecko's DEX data network) — free, no key.
+// Docs: https://www.geckoterminal.com/dex-api
+// Optional: set COINGECKO_API_KEY to also use the CoinGecko Pro/Demo API for
+// coin-level metadata (descriptions, categories, market rank).
+
+import { readFileSync } from "node:fs";
+
+// Minimal .env loader (no dependencies): KEY=VALUE lines.
+try {
+  const envText = readFileSync(new URL("../.env", import.meta.url), "utf8");
+  for (const line of envText.split("\n")) {
+    const m = line.match(/^([A-Z_]+)=(.*)$/);
+    if (m && !process.env[m[1]]) process.env[m[1]] = m[2].trim();
+  }
+} catch { /* no .env — keyless mode */ }
+
+const API_KEY = process.env.COINGECKO_API_KEY || null;
+// With a Pro key, route onchain calls through the Pro host (500 RPM Analyst
+// limits instead of the public GeckoTerminal rate limit).
+const GT_BASE = API_KEY ? "https://pro-api.coingecko.com/api/v3/onchain" : "https://api.geckoterminal.com/api/v2";
+const CG_BASE = "https://pro-api.coingecko.com/api/v3";
+const keyHeaders = () => (API_KEY ? { "x-cg-pro-api-key": API_KEY } : {});
+
+async function getJson(url, headers = {}) {
+  const res = await fetch(url, { headers: { Accept: "application/json", ...headers } });
+  if (!res.ok) throw new Error(`GET ${url} -> ${res.status}`);
+  return res.json();
+}
+
+// Trending pools on Solana (most active right now).
+export async function trendingSolanaPools(page = 1) {
+  const j = await getJson(`${GT_BASE}/networks/solana/trending_pools?page=${page}`, keyHeaders());
+  return j.data ?? [];
+}
+
+// Newest pools on Solana (the raw long tail — most new launches live here).
+export async function newSolanaPools(page = 1) {
+  const j = await getJson(`${GT_BASE}/networks/solana/new_pools?page=${page}`, keyHeaders());
+  return j.data ?? [];
+}
+
+// Top pools by 24h volume, for a baseline of "established" Solana liquidity.
+export async function topSolanaPools(page = 1) {
+  const j = await getJson(`${GT_BASE}/networks/solana/pools?page=${page}`, keyHeaders());
+  return j.data ?? [];
+}
+
+// Coin-level metadata from the main CoinGecko API (needs a demo/pro key for
+// anything beyond ping-rate limits; returns null without a key).
+export async function coinMetadata(coingeckoId) {
+  if (!API_KEY || !coingeckoId) return null;
+  const headers = keyHeaders();
+  const j = await getJson(
+    `${CG_BASE}/coins/${coingeckoId}?localization=false&tickers=false&market_data=true&community_data=false&developer_data=false`,
+    headers
+  );
+  return j;
+}
+
+// Normalise a GeckoTerminal pool object into the shape the scorer uses.
+export function normalisePool(pool) {
+  const a = pool.attributes ?? {};
+  const vol = a.volume_usd ?? {};
+  const chg = a.price_change_percentage ?? {};
+  const tx = a.transactions ?? {};
+  const buys24 = tx.h24?.buys ?? 0;
+  const sells24 = tx.h24?.sells ?? 0;
+  const baseId = pool.relationships?.base_token?.data?.id ?? "";
+  return {
+    tokenAddress: baseId.startsWith("solana_") ? baseId.slice(7) : null,
+    poolAddress: a.address,
+    name: a.name, // e.g. "TOKEN / SOL"
+    tokenSymbol: (a.name ?? "").split("/")[0]?.trim() ?? "?",
+    createdAt: a.pool_created_at ? new Date(a.pool_created_at) : null,
+    priceUsd: parseFloat(a.base_token_price_usd ?? "0"),
+    fdvUsd: a.fdv_usd != null ? parseFloat(a.fdv_usd) : null,
+    marketCapUsd: a.market_cap_usd != null ? parseFloat(a.market_cap_usd) : null,
+    liquidityUsd: parseFloat(a.reserve_in_usd ?? 0),
+    volume: {
+      m5: parseFloat(vol.m5 ?? 0), h1: parseFloat(vol.h1 ?? 0),
+      h6: parseFloat(vol.h6 ?? 0), h24: parseFloat(vol.h24 ?? 0),
+    },
+    change: {
+      m5: parseFloat(chg.m5 ?? 0), h1: parseFloat(chg.h1 ?? 0),
+      h6: parseFloat(chg.h6 ?? 0), h24: parseFloat(chg.h24 ?? 0),
+    },
+    buys24, sells24,
+    buySellRatio: sells24 > 0 ? buys24 / sells24 : (buys24 > 0 ? Infinity : 0),
+  };
+}
+
+// Token info via the CoinGecko onchain API (Pro key): name, image,
+// coingecko_coin_id, supply, and socials where available.
+export async function tokenInfo(tokenAddress) {
+  if (!tokenAddress) return null;
+  const j = await getJson(`${GT_BASE}/networks/solana/tokens/${tokenAddress}/info`, keyHeaders());
+  return j.data?.attributes ?? null;
+}
+
+// Top holders via the CoinGecko onchain API (Pro key): used for the
+// concentration signal — if a handful of wallets hold most of the supply,
+// they can dump on everyone else.
+export async function topHolders(tokenAddress) {
+  if (!tokenAddress) return null;
+  const j = await getJson(`${GT_BASE}/networks/solana/tokens/${tokenAddress}/top_holders`, keyHeaders());
+  // Shape: data.attributes.holders = [{ rank, address, label, percentage }]
+  return j.data?.attributes?.holders ?? [];
+}
+
+// Share of supply held by the top N non-LP holders, as a percentage (0-100),
+// or null when holder data is unavailable. LP-labelled wallets are the
+// liquidity pool itself — locked liquidity, not a dump risk — so they are
+// excluded from the concentration figure.
+export function holderConcentration(holders, n = 10) {
+  if (!holders?.length) return null;
+  const real = holders.filter((h) => (h.label ?? "") !== "LP");
+  const pct = real.slice(0, n).map((h) => parseFloat(h.percentage ?? 0));
+  if (!pct.length || pct.every((p) => !p)) return null;
+  return pct.reduce((a, b) => a + b, 0);
+}
