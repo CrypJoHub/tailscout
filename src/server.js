@@ -7,6 +7,7 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { buildFeed } from "./feed.js";
+import { lookupToken } from "./lookup.js";
 
 const PORT = process.env.PORT || 4173;
 let cache = { at: 0, data: null };
@@ -22,7 +23,18 @@ const html = await readFile(new URL("../public/index.html", import.meta.url), "u
 
 createServer(async (req, res) => {
   try {
-    if (req.url === "/api/feed") {
+    if (req.url.startsWith("/api/token")) {
+      const address = new URL(req.url, "http://localhost").searchParams.get("address") ?? "";
+      try {
+        const token = await lookupToken(address);
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ token }));
+      } catch (e) {
+        const code = e.code === "BAD_ADDRESS" ? 400 : e.code === "NOT_FOUND" ? 404 : 500;
+        res.writeHead(code, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: e.message ?? String(e) }));
+      }
+    } else if (req.url === "/api/feed") {
       const data = await cachedFeed();
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify(data));
