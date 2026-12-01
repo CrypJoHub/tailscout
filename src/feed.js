@@ -6,6 +6,23 @@ import { scoreToken } from "./score.js";
 import { explainToken, verdict } from "./explain.js";
 import { enrichTop } from "./enrich.js";
 
+// The display shape the UI consumes — shared by the feed and by
+// single-token lookup so a searched token renders identically.
+export function toDisplay(t) {
+  return {
+    name: t.name, symbol: t.tokenSymbol, poolAddress: t.poolAddress,
+    tokenAddress: t.tokenAddress ?? null,
+    tokenName: t.tokenName ?? null, imageUrl: t.imageUrl ?? null,
+    top10HolderPct: t.top10HolderPct ?? null,
+    priceUsd: t.priceUsd, fdvUsd: t.fdvUsd, liquidityUsd: t.liquidityUsd,
+    volume24: t.volume.h24, change24: t.change.h24, change1h: t.change.h1,
+    buys24: t.buys24, sells24: t.sells24,
+    createdAt: t.createdAt, score: t.score, reasons: t.reasons, flags: t.flags,
+    verdict: verdict(t.score), explanation: explainToken(t),
+    poolUrl: `https://www.geckoterminal.com/solana/pools/${t.poolAddress}`,
+  };
+}
+
 export async function buildFeed() {
   const [trending, fresh] = await Promise.all([trendingSolanaPools(), newSolanaPools()]);
   const seen = new Set();
@@ -18,15 +35,5 @@ export async function buildFeed() {
   }
   scored.sort((a, b) => b.score - a.score);
   const enriched = await enrichTop(scored, 10);
-  return enriched.slice(0, 30).map((t) => ({
-    name: t.name, symbol: t.tokenSymbol, poolAddress: t.poolAddress,
-    tokenName: t.tokenName ?? null, imageUrl: t.imageUrl ?? null,
-    top10HolderPct: t.top10HolderPct ?? null,
-    priceUsd: t.priceUsd, fdvUsd: t.fdvUsd, liquidityUsd: t.liquidityUsd,
-    volume24: t.volume.h24, change24: t.change.h24, change1h: t.change.h1,
-    buys24: t.buys24, sells24: t.sells24,
-    createdAt: t.createdAt, score: t.score, reasons: t.reasons, flags: t.flags,
-    verdict: verdict(t.score), explanation: explainToken(t),
-    poolUrl: `https://www.geckoterminal.com/solana/pools/${t.poolAddress}`,
-  }));
+  return enriched.slice(0, 30).map(toDisplay);
 }
