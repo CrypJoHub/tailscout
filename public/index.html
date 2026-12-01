@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TailScout — the long tail of Solana, explained</title>
+<style>
+  :root { --bg:#0b0e14; --card:#121722; --line:#232b3d; --txt:#e8ecf4; --mut:#8b96ad; --acc:#7ee787; --warn:#f0b35e; --bad:#f47067; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:15px/1.55 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  header { padding:28px 20px 8px; max-width:860px; margin:0 auto; }
+  h1 { font-size:30px; margin:0 0 4px; letter-spacing:-.5px; }
+  h1 .tail { color:var(--acc); }
+  .sub { color:var(--mut); margin:0 0 6px; max-width:60ch; }
+  .meta { color:var(--mut); font-size:12.5px; display:flex; gap:14px; flex-wrap:wrap; align-items:center; }
+  .meta button { background:var(--card); color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:5px 12px; cursor:pointer; font-size:12.5px; }
+  .meta button.on { border-color:var(--acc); color:var(--acc); }
+  main { max-width:860px; margin:0 auto; padding:14px 20px 40px; display:grid; gap:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; }
+  .top { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+  .sym { font-weight:700; font-size:17px; }
+  .score { margin-left:auto; font-weight:800; font-size:20px; }
+  .s-hi { color:var(--acc); } .s-mid { color:var(--warn); } .s-lo { color:var(--bad); }
+  .verdict { color:var(--mut); font-size:13px; }
+  .stats { color:var(--mut); font-size:13px; margin:6px 0 8px; display:flex; gap:14px; flex-wrap:wrap; }
+  .up { color:var(--acc); } .down { color:var(--bad); }
+  .expl { margin:0 0 10px; }
+  details { border-top:1px dashed var(--line); padding-top:8px; }
+  summary { cursor:pointer; color:var(--mut); font-size:13px; }
+  .reasons { margin:8px 0 4px; padding-left:18px; color:var(--mut); font-size:13.5px; }
+  .flag { color:var(--warn); font-size:13.5px; margin-top:4px; }
+  .row { display:flex; gap:10px; margin-top:10px; align-items:center; }
+  .row a { color:var(--acc); font-size:13px; text-decoration:none; }
+  .watch { background:none; border:1px solid var(--line); color:var(--mut); border-radius:8px; padding:4px 10px; cursor:pointer; font-size:12.5px; }
+  .watch.on { color:var(--acc); border-color:var(--acc); }
+  footer { max-width:860px; margin:0 auto; padding:0 20px 30px; color:var(--mut); font-size:12.5px; }
+  .empty { color:var(--mut); text-align:center; padding:40px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Tail<span class="tail">Scout</span></h1>
+  <p class="sub">An AI agent that reads the long tail of Solana tokens — the thousands of small tokens the big screeners bury — scores each one, and explains it in plain English: what it is, why it's moving, and what could hurt you.</p>
+  <div class="meta">
+    <span id="updated">Loading live data…</span>
+    <button id="allBtn" class="on">All tokens</button>
+    <button id="watchBtn">★ Watchlist (<span id="wcount">0</span>)</button>
+    <span>Data by CoinGecko API</span>
+  </div>
+</header>
+<main id="feed"><div class="empty">Scouting the long tail…</div></main>
+<footer>Scores are computed from live CoinGecko data (liquidity, volume, price action, pool age). Every score shows its working — open "Why this score?" on any card. Red flags are never hidden. Not financial advice.</footer>
+<script>
+  const feedEl = document.getElementById('feed');
+  const watchKey = 'tailscout-watchlist';
+  const getWatch = () => new Set(JSON.parse(localStorage.getItem(watchKey) || '[]'));
+  const setWatch = (s) => { localStorage.setItem(watchKey, JSON.stringify([...s])); document.getElementById('wcount').textContent = s.size; };
+  let tokens = [], showWatchOnly = false;
+  const money = (n) => n == null || !isFinite(n) ? '—' : n >= 1e6 ? '$' + (n/1e6).toFixed(2) + 'M' : n >= 1e3 ? '$' + (n/1e3).toFixed(1) + 'K' : '$' + n.toFixed(0);
+  const pct = (n) => n == null || !isFinite(n) ? '—' : (n >= 0 ? '+' : '') + n.toFixed(1) + '%';
+  const sClass = (s) => s >= 75 ? 's-hi' : s >= 55 ? 's-mid' : 's-lo';
+
+  function render() {
+    const watch = getWatch(); setWatch(watch);
+    const list = showWatchOnly ? tokens.filter(t => watch.has(t.poolAddress)) : tokens;
+    if (!list.length) { feedEl.innerHTML = '<div class="empty">' + (showWatchOnly ? 'Nothing on your watchlist yet — tap ☆ Watch on any token.' : 'No tokens passed the liquidity floor right now.') + '</div>'; return; }
+    feedEl.innerHTML = list.map(t => `
+      <article class="card">
+        <div class="top">
+          <span class="sym">${t.symbol}</span>
+          <span class="verdict">${t.verdict}</span>
+          <span class="score ${sClass(t.score)}">${t.score}<small style="font-size:12px;color:var(--mut)">/100</small></span>
+        </div>
+        <div class="stats">
+          <span>Price $${t.priceUsd ? t.priceUsd.toPrecision(3) : '—'}</span>
+          <span>24h <b class="${t.change24 >= 0 ? 'up' : 'down'}">${pct(t.change24)}</b></span>
+          <span>Liquidity ${money(t.liquidityUsd)}</span>
+          <span>Volume ${money(t.volume24)}</span>
+          <span>FDV ${money(t.fdvUsd)}</span>
+        </div>
+        <p class="expl">${t.explanation.card}</p>
+        <details>
+          <summary>Why this score?</summary>
+          <ul class="reasons">${t.reasons.map(r => `<li>${r}</li>`).join('')}</ul>
+          ${t.flags.map(f => `<div class="flag">⚠ ${f}</div>`).join('')}
+        </details>
+        <div class="row">
+          <button class="watch ${watch.has(t.poolAddress) ? 'on' : ''}" data-pool="${t.poolAddress}">${watch.has(t.poolAddress) ? '★ Watching' : '☆ Watch'}</button>
+          <a href="${t.poolUrl}" target="_blank" rel="noopener">View pool on GeckoTerminal ↗</a>
+        </div>
+      </article>`).join('');
+    feedEl.querySelectorAll('.watch').forEach(b => b.onclick = () => {
+      const w = getWatch(); const p = b.dataset.pool;
+      w.has(p) ? w.delete(p) : w.add(p); setWatch(w); render();
+    });
+  }
+
+  async function load() {
+    try {
+      const r = await fetch('/api/feed'); const j = await r.json();
+      tokens = j.tokens || [];
+      document.getElementById('updated').textContent = 'Updated ' + new Date(j.updatedAt).toLocaleTimeString() + ' · ' + tokens.length + ' tokens scored';
+      render();
+    } catch (e) {
+      feedEl.innerHTML = '<div class="empty">Could not load live data. Try refresh.</div>';
+    }
+  }
+  document.getElementById('allBtn').onclick = (e) => { showWatchOnly = false; e.target.classList.add('on'); document.getElementById('watchBtn').classList.remove('on'); render(); };
+  document.getElementById('watchBtn').onclick = (e) => { showWatchOnly = true; e.target.classList.add('on'); document.getElementById('allBtn').classList.remove('on'); render(); };
+  load(); setInterval(load, 120000);
+</script>
+</body>
+</html>
