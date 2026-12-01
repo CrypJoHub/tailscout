@@ -74,6 +74,10 @@ Star tokens into a personal watchlist and filter the feed to just them:
 
 ![Watchlist](docs/watchlist.png)
 
+Or paste any Solana contract address into the search bar and get that token scored, enriched and explained on the spot:
+
+![Contract search](docs/search.png)
+
 ## Setup
 
 ```sh
