@@ -1,0 +1,15 @@
+{
+  "name": "tailscout",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "TailScout \u2014 an AI agent that scouts the long tail of Solana tokens: scores them and explains them in plain English.",
+  "scripts": {
+    "scout": "node src/scout.js",
+    "scout:json": "node src/scout.js --json",
+    "start": "node src/server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
