@@ -7,7 +7,8 @@
 <style>
   :root { --bg:#0b0e14; --card:#121722; --line:#232b3d; --txt:#e8ecf4; --mut:#8b96ad; --acc:#7ee787; --warn:#f0b35e; --bad:#f47067; }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--txt); font:15px/1.55 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:15px/1.55 ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, "Liberation Mono", monospace; }
+  button, input { font:inherit; }
   header { padding:28px 20px 8px; max-width:860px; margin:0 auto; }
   h1 { font-size:30px; margin:0 0 4px; letter-spacing:-.5px; }
   h1 .tail { color:var(--acc); }
@@ -33,6 +34,15 @@
   .row a { color:var(--acc); font-size:13px; text-decoration:none; }
   .watch { background:none; border:1px solid var(--line); color:var(--mut); border-radius:8px; padding:4px 10px; cursor:pointer; font-size:12.5px; }
   .watch.on { color:var(--acc); border-color:var(--acc); }
+  .search { display:flex; gap:8px; margin:14px 0 4px; }
+  .search input { flex:1; background:var(--card); border:1px solid var(--line); border-radius:10px; color:var(--txt); padding:10px 14px; font-size:13.5px; min-width:0; }
+  .search input::placeholder { color:var(--mut); }
+  .search input:focus { outline:none; border-color:var(--acc); }
+  .search button { background:var(--acc); color:#0b0e14; border:none; border-radius:10px; padding:10px 18px; cursor:pointer; font-weight:700; font-size:13.5px; white-space:nowrap; }
+  .search button:disabled { opacity:.55; cursor:wait; }
+  .result-head { color:var(--mut); font-size:12.5px; letter-spacing:.08em; text-transform:uppercase; margin:6px 0 -2px; display:flex; align-items:center; gap:10px; }
+  .result-head button { margin-left:auto; background:none; border:1px solid var(--line); color:var(--mut); border-radius:8px; padding:3px 10px; cursor:pointer; font-size:12px; letter-spacing:0; text-transform:none; }
+  .search-err { color:var(--bad); font-size:13.5px; margin-top:8px; }
   footer { max-width:860px; margin:0 auto; padding:0 20px 30px; color:var(--mut); font-size:12.5px; }
   .empty { color:var(--mut); text-align:center; padding:40px 0; }
 </style>
@@ -47,7 +57,16 @@
     <button id="watchBtn">★ Watchlist (<span id="wcount">0</span>)</button>
     <span>Data by CoinGecko API</span>
   </div>
+  <form class="search" id="searchForm">
+    <input id="searchInput" type="text" spellcheck="false" autocomplete="off" placeholder="Paste any Solana contract address — get its score…">
+    <button id="searchBtn" type="submit">Scout it</button>
+  </form>
+  <div class="search-err" id="searchErr" hidden></div>
 </header>
+<main id="resultMain" hidden>
+  <div class="result-head"><span>Search result</span><button id="clearResult" type="button">Clear ✕</button></div>
+  <div id="result"></div>
+</main>
 <main id="feed"><div class="empty">Scouting the long tail…</div></main>
 <footer>Scores are computed from live CoinGecko data (liquidity, volume, price action, pool age). Every score shows its working — open "Why this score?" on any card. Red flags are never hidden. Not financial advice.</footer>
 <script>
@@ -60,11 +79,8 @@
   const pct = (n) => n == null || !isFinite(n) ? '—' : (n >= 0 ? '+' : '') + n.toFixed(1) + '%';
   const sClass = (s) => s >= 75 ? 's-hi' : s >= 55 ? 's-mid' : 's-lo';
 
-  function render() {
-    const watch = getWatch(); setWatch(watch);
-    const list = showWatchOnly ? tokens.filter(t => watch.has(t.poolAddress)) : tokens;
-    if (!list.length) { feedEl.innerHTML = '<div class="empty">' + (showWatchOnly ? 'Nothing on your watchlist yet — tap ☆ Watch on any token.' : 'No tokens passed the liquidity floor right now.') + '</div>'; return; }
-    feedEl.innerHTML = list.map(t => `
+  function cardHtml(t, watch) {
+    return `
       <article class="card">
         <div class="top">
           <span class="sym">${t.symbol}</span>
@@ -77,6 +93,7 @@
           <span>Liquidity ${money(t.liquidityUsd)}</span>
           <span>Volume ${money(t.volume24)}</span>
           <span>FDV ${money(t.fdvUsd)}</span>
+          ${t.top10HolderPct != null ? `<span>Top 10 holders ${t.top10HolderPct.toFixed(0)}%</span>` : ''}
         </div>
         <p class="expl">${t.explanation.card}</p>
         <details>
@@ -88,12 +105,47 @@
           <button class="watch ${watch.has(t.poolAddress) ? 'on' : ''}" data-pool="${t.poolAddress}">${watch.has(t.poolAddress) ? '★ Watching' : '☆ Watch'}</button>
           <a href="${t.poolUrl}" target="_blank" rel="noopener">View pool on GeckoTerminal ↗</a>
         </div>
-      </article>`).join('');
-    feedEl.querySelectorAll('.watch').forEach(b => b.onclick = () => {
+      </article>`;
+  }
+
+  function bindWatch(root) {
+    root.querySelectorAll('.watch').forEach(b => b.onclick = () => {
       const w = getWatch(); const p = b.dataset.pool;
       w.has(p) ? w.delete(p) : w.add(p); setWatch(w); render();
+      const rb = document.querySelector('#result .watch');
+      if (rb) { const w2 = getWatch(); rb.className = 'watch' + (w2.has(rb.dataset.pool) ? ' on' : ''); rb.textContent = w2.has(rb.dataset.pool) ? '★ Watching' : '☆ Watch'; }
     });
   }
+
+  function render() {
+    const watch = getWatch(); setWatch(watch);
+    const list = showWatchOnly ? tokens.filter(t => watch.has(t.poolAddress)) : tokens;
+    if (!list.length) { feedEl.innerHTML = '<div class="empty">' + (showWatchOnly ? 'Nothing on your watchlist yet — tap ☆ Watch on any token.' : 'No tokens passed the liquidity floor right now.') + '</div>'; return; }
+    feedEl.innerHTML = list.map(t => cardHtml(t, watch)).join('');
+    bindWatch(feedEl);
+  }
+
+  const resultMain = document.getElementById('resultMain');
+  const resultEl = document.getElementById('result');
+  const searchErr = document.getElementById('searchErr');
+  document.getElementById('clearResult').onclick = () => { resultMain.hidden = true; resultEl.innerHTML = ''; searchErr.hidden = true; };
+  document.getElementById('searchForm').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const btn = document.getElementById('searchBtn');
+    const addr = document.getElementById('searchInput').value.trim();
+    searchErr.hidden = true; btn.disabled = true; btn.textContent = 'Scouting…';
+    try {
+      const r = await fetch('/api/token?address=' + encodeURIComponent(addr));
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || 'Lookup failed.');
+      resultEl.innerHTML = cardHtml(j.token, getWatch());
+      resultMain.hidden = false;
+      bindWatch(resultEl);
+      resultMain.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (e) {
+      searchErr.textContent = e.message; searchErr.hidden = false;
+    } finally { btn.disabled = false; btn.textContent = 'Scout it'; }
+  };
 
   async function load() {
     try {
