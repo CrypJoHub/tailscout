@@ -50,6 +50,10 @@ createServer(async (req, res) => {
       const data = await cachedFeed();
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify(data));
+    } else if (req.url === "/logo-day.png" || req.url === "/logo-night.png" || req.url === "/favicon.png") {
+      const png = await readFile(new URL(`../public${req.url}`, import.meta.url));
+      res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" });
+      res.end(png);
     } else if (req.url === "/" || req.url === "/index.html") {
       res.writeHead(200, { "Content-Type": "text/html" });
       res.end(html);
