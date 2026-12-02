@@ -42,6 +42,17 @@
   .search button:disabled { opacity:.55; cursor:wait; }
   .result-head { color:var(--mut); font-size:12.5px; letter-spacing:.08em; text-transform:uppercase; margin:6px 0 -2px; display:flex; align-items:center; gap:10px; }
   .result-head button { margin-left:auto; background:none; border:1px solid var(--line); color:var(--mut); border-radius:8px; padding:3px 10px; cursor:pointer; font-size:12px; letter-spacing:0; text-transform:none; }
+  .chart { border-top:1px dashed var(--line); padding-top:10px; margin-top:2px; }
+  .chart-head { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+  .chart-title { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--mut); }
+  .tf { margin-left:auto; display:flex; gap:6px; }
+  .tf button { background:none; border:1px solid var(--line); color:var(--mut); border-radius:7px; padding:2px 9px; cursor:pointer; font-size:12px; }
+  .tf button.on { border-color:var(--acc); color:var(--acc); }
+  .tf button.on.neg { border-color:var(--bad); color:var(--bad); }
+  .chart-load { background:var(--card); border:1px solid var(--line); color:var(--mut); border-radius:8px; padding:6px 14px; cursor:pointer; font-size:12.5px; width:100%; }
+  .chart-load:hover { color:var(--txt); border-color:var(--mut); }
+  .chart-stats { display:flex; gap:16px; flex-wrap:wrap; font-size:12px; color:var(--mut); margin-top:2px; }
+  .chart-err { color:var(--bad); font-size:12.5px; }
   .search-err { color:var(--bad); font-size:13.5px; margin-top:8px; }
   footer { max-width:860px; margin:0 auto; padding:0 20px 30px; color:var(--mut); font-size:12.5px; }
   .empty { color:var(--mut); text-align:center; padding:40px 0; }
@@ -96,6 +107,7 @@
           ${t.top10HolderPct != null ? `<span>Top 10 holders ${t.top10HolderPct.toFixed(0)}%</span>` : ''}
         </div>
         <p class="expl">${t.explanation.card}</p>
+        ${chartHtml(t)}
         <details>
           <summary>Why this score?</summary>
           <ul class="reasons">${t.reasons.map(r => `<li>${r}</li>`).join('')}</ul>
@@ -122,13 +134,75 @@
     const list = showWatchOnly ? tokens.filter(t => watch.has(t.poolAddress)) : tokens;
     if (!list.length) { feedEl.innerHTML = '<div class="empty">' + (showWatchOnly ? 'Nothing on your watchlist yet — tap ☆ Watch on any token.' : 'No tokens passed the liquidity floor right now.') + '</div>'; return; }
     feedEl.innerHTML = list.map(t => cardHtml(t, watch)).join('');
-    bindWatch(feedEl);
+    bindWatch(feedEl); bindCharts(feedEl);
+  }
+  let lastSearch = null;
+  function renderResult() {
+    if (!lastSearch) return;
+    resultEl.innerHTML = cardHtml(lastSearch, getWatch());
+    bindWatch(resultEl); bindCharts(resultEl);
+  }
+
+  // ---- Charts (lazy, per card; fetched series are cached so feed
+  // refreshes and watch toggles redraw instantly without new API calls)
+  const chartState = {}; // pool -> { range, data }
+  const price = (n) => n == null || !isFinite(n) ? '—' : '$' + (n >= 1 ? n.toFixed(2) : n.toPrecision(3));
+  const tlabel = (ts, range) => { const d = new Date(ts * 1000); return range === '7d' ? d.toLocaleDateString([], { month: 'short', day: 'numeric' }) : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); };
+
+  function chartSvg(d) {
+    const W = 700, H = 182, PH = 112, X0 = 58, X1 = 692, pts = d.points;
+    const lo = Math.min(...pts.map(p => p.low)), hi = Math.max(...pts.map(p => p.high));
+    const span = (hi - lo) || 1, min = lo - span * 0.06, max = hi + span * 0.06;
+    const x = (i) => X0 + (X1 - X0) * (pts.length === 1 ? 0 : i / (pts.length - 1));
+    const y = (v) => 8 + (max - v) / (max - min) * (PH - 16);
+    const line = pts.map((p, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(p.close).toFixed(1)).join(' ');
+    const col = d.changePct >= 0 ? '#7ee787' : '#f47067';
+    const vmax = Math.max(...pts.map(p => p.volume)) || 1;
+    const bw = Math.max(2, (X1 - X0) / pts.length - 3);
+    const bars = pts.map((p, i) => `<rect x="${(x(i) - bw / 2).toFixed(1)}" y="${(PH + 12 + (1 - p.volume / vmax) * 26).toFixed(1)}" width="${bw.toFixed(1)}" height="${(p.volume / vmax * 26).toFixed(1)}" rx="1.5" fill="#58a6ff" opacity="0.7"/>`).join('');
+    const mid = pts[Math.floor(pts.length / 2)];
+    return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="auto" style="display:block" role="img" aria-label="Price chart">
+      <g stroke="var(--line)" stroke-width="1" opacity="0.6"><line x1="${X0}" y1="${y(hi)}" x2="${X1}" y2="${y(hi)}"/><line x1="${X0}" y1="${y(lo)}" x2="${X1}" y2="${y(lo)}"/></g>
+      <g fill="var(--mut)" font-size="10"><text x="2" y="${y(hi) + 3}">${price(hi)}</text><text x="2" y="${y(lo) + 3}">${price(lo)}</text>
+      <text x="${X0}" y="${H - 4}">${tlabel(pts[0].t, d.range)}</text><text x="${(x(pts.length / 2) - 14).toFixed(0)}" y="${H - 4}">${tlabel(mid.t, d.range)}</text><text x="${X1 - 40}" y="${H - 4}">${tlabel(pts[pts.length - 1].t, d.range)}</text></g>
+      <path d="${line} L${X1},${PH + 6} L${X0},${PH + 6} Z" fill="${col}" opacity="0.13"/>
+      <path d="${line}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+      ${bars}</svg>
+      <div class="chart-stats"><span>Low <b style="color:var(--txt)">${price(d.low)}</b></span><span>High <b style="color:var(--txt)">${price(d.high)}</b></span><span>Range <b style="color:${col}">${d.changePct >= 0 ? '+' : ''}${d.changePct.toFixed(1)}%</b></span><span style="margin-left:auto">Volume by candle ↓</span></div>`;
+  }
+
+  function chartHtml(t) {
+    const st = chartState[t.poolAddress];
+    const tfs = ['1h', '6h', '24h', '7d'].map(r => `<button data-tf="${r}" data-pool="${t.poolAddress}" class="${st && st.range === r ? 'on' + (st.data && st.data.changePct < 0 ? ' neg' : '') : ''}">${r.toUpperCase()}</button>`).join('');
+    let body;
+    if (!st) body = `<button class="chart-load" data-pool="${t.poolAddress}">Show price chart</button>`;
+    else if (st.loading) body = `<div class="empty" style="padding:18px 0">Loading chart…</div>`;
+    else if (st.error) body = `<div class="chart-err">${st.error}</div>`;
+    else body = chartSvg(st.data);
+    return `<div class="chart"><div class="chart-head"><span class="chart-title">Price chart</span><span class="tf">${tfs}</span></div><div class="chart-body">${body}</div></div>`;
+  }
+
+  async function loadChart(pool, range) {
+    chartState[pool] = { range, loading: true };
+    render(); renderResult();
+    try {
+      const r = await fetch('/api/chart?pool=' + encodeURIComponent(pool) + '&range=' + range);
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || 'Chart failed to load.');
+      chartState[pool] = { range, data: j };
+    } catch (e) { chartState[pool] = { range, error: e.message }; }
+    render(); renderResult();
+  }
+
+  function bindCharts(root) {
+    root.querySelectorAll('.chart-load').forEach(b => b.onclick = () => loadChart(b.dataset.pool, '24h'));
+    root.querySelectorAll('.tf button').forEach(b => b.onclick = () => { const st = chartState[b.dataset.pool]; if (!st || st.range !== b.dataset.tf) loadChart(b.dataset.pool, b.dataset.tf); });
   }
 
   const resultMain = document.getElementById('resultMain');
   const resultEl = document.getElementById('result');
   const searchErr = document.getElementById('searchErr');
-  document.getElementById('clearResult').onclick = () => { resultMain.hidden = true; resultEl.innerHTML = ''; searchErr.hidden = true; };
+  document.getElementById('clearResult').onclick = () => { resultMain.hidden = true; resultEl.innerHTML = ''; searchErr.hidden = true; lastSearch = null; };
   document.getElementById('searchForm').onsubmit = async (ev) => {
     ev.preventDefault();
     const btn = document.getElementById('searchBtn');
@@ -138,9 +212,9 @@
       const r = await fetch('/api/token?address=' + encodeURIComponent(addr));
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || 'Lookup failed.');
-      resultEl.innerHTML = cardHtml(j.token, getWatch());
+      lastSearch = j.token;
+      renderResult();
       resultMain.hidden = false;
-      bindWatch(resultEl);
       resultMain.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (e) {
       searchErr.textContent = e.message; searchErr.hidden = false;
