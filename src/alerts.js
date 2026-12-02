@@ -3,7 +3,7 @@
 // last hour's volume landed in the last 30 minutes (acceleration), the
 // volume is real money (not dust), liquidity can support entries, and the
 // price has not already gone parabolic (latent, not topped).
-import { trendingSolanaPools, newSolanaPools, normalisePool } from "./coingecko.js";
+import { trendingSolanaPools, newSolanaPools, normalisePool, tokensMulti } from "./coingecko.js";
 import { scoreToken } from "./score.js";
 
 const NOT_MEMES = new Set([
@@ -62,5 +62,8 @@ export async function buildAlerts() {
     });
   }
   alerts.sort((a, b) => b.strength - a.strength);
-  return alerts.slice(0, 8);
+  const top = alerts.slice(0, 8);
+  const media = await tokensMulti(top.map((a) => a.tokenAddress));
+  for (const a of top) a.imageUrl = media.get(a.tokenAddress)?.imageUrl ?? null;
+  return top;
 }
