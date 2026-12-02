@@ -20,7 +20,6 @@
   .logo-night { display:none; }
   :root[data-theme="dark"] .logo-day { display:none; }
   :root[data-theme="dark"] .logo-night { display:block; }
-
   #themeBtn { background:var(--card); color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:6px 13px; cursor:pointer; font-size:12.5px; white-space:nowrap; margin-top:4px; }
   #themeBtn.on { border-color:var(--acc); color:var(--acc); }
   h1 { font-size:30px; margin:0 0 4px; letter-spacing:-.5px; }
@@ -39,7 +38,6 @@
   .tname { color:var(--mut); font-size:13px; }
   .rank { color:var(--mut); font-weight:700; font-size:14px; }
   .score { margin-left:auto; font-weight:800; font-size:20px; }
-
   .s-hi { color:var(--acc); } .s-mid { color:var(--warn); } .s-lo { color:var(--bad); }
   .verdict { color:var(--mut); font-size:13px; }
   .stats { color:var(--mut); font-size:13px; margin:6px 0 8px; display:flex; gap:14px; flex-wrap:wrap; }
@@ -64,7 +62,6 @@
   .chart { border-top:1px dashed var(--line); padding-top:10px; margin-top:2px; }
   .chart-head { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
   .chart-title { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--mut); }
-
   .tf { margin-left:auto; display:flex; gap:6px; }
   .tf button { background:none; border:1px solid var(--line); color:var(--mut); border-radius:7px; padding:2px 9px; cursor:pointer; font-size:12px; }
   .tf button.on { border-color:var(--acc); color:var(--acc); }
@@ -89,7 +86,6 @@
   .alerts-box { background:var(--card); border:1px solid var(--line); border-radius:20px; box-shadow:var(--shadow); padding:18px 22px; margin-top:14px; }
   .alerts-box h2 { font-size:14px; margin:0 0 4px; letter-spacing:.06em; text-transform:uppercase; }
   .alerts-box .hint { color:var(--mut); font-size:12.5px; margin:0 0 12px; }
-
   .alert-item { border-top:1px dashed var(--line); padding:11px 0; cursor:pointer; }
   .alert-item:first-of-type { border-top:none; }
   .alert-item .a-top { display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; }
@@ -111,7 +107,6 @@
   .intro-bar { background:linear-gradient(180deg, #19c08d 0%, #009165 55%, #007856 100%); border-radius:5px 5px 3px 3px; transform-origin:bottom center; transition:transform .16s ease; box-shadow:inset 0 2px 2px rgba(255,255,255,.5), inset -3px 0 6px rgba(0,0,0,.20), inset 3px 0 5px rgba(255,255,255,.14), 5px 5px 0 #00593d, 12px 16px 20px rgba(0,60,40,.28); }
   .intro-bar.beep { transform:scaleY(1.16); }
   .intro-dot { border-radius:50%; }
-
   .intro-word { font-weight:700; font-size:34px; letter-spacing:-.5px; margin-left:26px; padding-bottom:2px; white-space:nowrap; color:#16181a; text-shadow:1px 1px 0 #4a4f54, 2px 2px 0 #3c4147, 3px 3px 0 #2e3338, 4px 4px 0 #22262b, 7px 10px 14px rgba(0,0,0,.30); }
   .intro-word .tail { color:#009165; text-shadow:1px 1px 0 #007856, 2px 2px 0 #00684a, 3px 3px 0 #00593d, 4px 4px 0 #004a31, 7px 10px 14px rgba(0,60,40,.35); }
   :root[data-theme="dark"] .intro-word { color:#eaf2ee; text-shadow:1px 1px 0 #6b7684, 2px 2px 0 #525b68, 3px 3px 0 #3a424e, 4px 4px 0 #262c35, 7px 10px 14px rgba(0,0,0,.5); }
@@ -130,7 +125,6 @@
 <script>
   // Welcome intro: the 3D bars beep from the smallest part (the dot) up
   // to the largest bar, twice, then the intro fades and the site is on.
-
   (function () {
     var intro = document.getElementById('intro');
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -149,7 +143,6 @@
     barsEl.appendChild(dot); bars.push(dot);
     intro.classList.add('on');
     document.body.classList.add('intro-lock');
-
     var cancelled = false;
     function finish() {
       if (cancelled) return; cancelled = true;
@@ -166,7 +159,6 @@
       }
       await sleep(240);
     }
-
     (async function () {
       await sleep(500);
       await sweep();
@@ -182,7 +174,6 @@
     <div class="logo"><img class="logo-img logo-day" src="/logo-day.png" alt="TailScout"><img class="logo-img logo-night" src="/logo-night.png" alt="TailScout"></div>
     <button id="themeBtn" type="button" title="Toggle day / night display">☾ Night</button>
   </div>
-
   <p class="sub">An AI agent that reads the long tail of Solana tokens — the thousands of small tokens the big screeners bury — scores each one, and explains it in plain English: what it is, why it's moving, and what could hurt you.</p>
   <div class="meta">
     <span id="updated">Loading live data…</span>
@@ -197,7 +188,6 @@
   </form>
   <div class="search-err" id="searchErr" hidden></div>
 </header>
-
 <div class="alerts-panel" id="alertsPanel" hidden>
   <div class="alerts-box">
     <h2>🔔 Market alerts — latent heat</h2>
@@ -213,7 +203,6 @@
 <main id="feed"><div class="empty">Scouting the long tail…</div></main>
 <footer>Scores are computed from live CoinGecko data (liquidity, volume, price action, pool age). Every score shows its working — open "Why this score?" on any card. Red flags are never hidden. Not financial advice.</footer>
 <script>
-
   const feedEl = document.getElementById('feed');
   const watchKey = 'tailscout-watchlist';
   const getWatch = () => new Set(JSON.parse(localStorage.getItem(watchKey) || '[]'));
@@ -241,7 +230,6 @@
           <span class="verdict">${t.verdict}</span>
           <span class="score ${sClass(t.score)}">${t.score}<small style="font-size:12px;color:var(--mut)">/100</small></span>
         </div>
-
         <div class="stats">
           <span>Price $${t.priceUsd ? t.priceUsd.toPrecision(3) : '—'}</span>
           <span>24h <b class="${t.change24 >= 0 ? 'up' : 'down'}">${pct(t.change24)}</b></span>
@@ -253,7 +241,6 @@
         <p class="expl">${t.explanation.card}</p>
         ${chartHtml(t)}
         <details>
-
           <summary>Why this score?</summary>
           <ul class="reasons">${t.reasons.map(r => `<li>${r}</li>`).join('')}</ul>
           ${t.flags.map(f => `<div class="flag">⚠ ${f}</div>`).join('')}
@@ -281,7 +268,6 @@
     feedEl.innerHTML = list.map((t, i) => cardHtml({ ...t, rank: i + 1 }, watch)).join('');
     bindWatch(feedEl); bindCharts(feedEl);
   }
-
   let lastSearch = null;
   function renderResult() {
     if (!lastSearch) return;
@@ -319,23 +305,19 @@
     const light = document.documentElement.dataset.theme === 'light';
     const col = d.changePct >= 0 ? (light ? '#178a43' : '#7ee787') : (light ? '#d43a31' : '#f47067');
     const gid = 'cg' + (++chartUid);
-
     const line = smoothPath(pts, x, y);
     const ticks = [0, 1, 2, 3].map(k => { const v = min + (max - min) * k / 3; return `<text x="${X0 - 8}" y="${(y(v) + 3).toFixed(1)}" text-anchor="end">${price(v)}</text>`; }).join('');
     const mid = pts[Math.floor(pts.length / 2)];
     const last = pts[pts.length - 1];
     return `<div class="chart-wrap" data-pool="${pool}"><svg viewBox="0 0 ${W} ${H}" width="100%" height="auto" style="display:block" role="img" aria-label="Price chart">
-
       <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${col}" stop-opacity="0.26"/><stop offset="100%" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
       <g fill="var(--mut)" font-size="10.5">${ticks}
       <text x="${X0}" y="${H - 4}">${tlabel(pts[0].t, d.range)}</text><text x="${(x(pts.length / 2) - 14).toFixed(0)}" y="${H - 4}">${tlabel(mid.t, d.range)}</text><text x="${X1}" y="${H - 4}" text-anchor="end">${tlabel(last.t, d.range)}</text></g>
       <line x1="${X0}" y1="${y(pts[0].close).toFixed(1)}" x2="${X1}" y2="${y(pts[0].close).toFixed(1)}" stroke="var(--mut)" stroke-width="1" stroke-dasharray="4 4" opacity="0.55"/>
-
       <path class="chart-line" d="${line} L${X1},${PH + 8} L${X0},${PH + 8} Z" fill="url(#${gid})" stroke="none"/>
       <path class="chart-line" d="${line}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
       <circle class="last-halo" cx="${x(pts.length - 1).toFixed(1)}" cy="${y(last.close).toFixed(1)}" r="9" fill="${col}"/>
       <circle cx="${x(pts.length - 1).toFixed(1)}" cy="${y(last.close).toFixed(1)}" r="4" fill="${col}" stroke="var(--card)" stroke-width="2"/>
-
       <g class="xh" style="display:none"><line class="xh-line" stroke="var(--mut)" stroke-width="1" opacity="0.7"/><circle class="xh-dot" r="4.5" fill="${col}" stroke="var(--card)" stroke-width="2"/></g>
       <rect class="xh-zone" x="${X0}" y="0" width="${X1 - X0}" height="${PH + 10}" fill="transparent"/></svg>
       <div class="chart-tip" hidden></div></div>
@@ -348,7 +330,6 @@
     let body;
     if (!st) body = `<button class="chart-load" data-pool="${t.poolAddress}">Show price chart</button>`;
     else if (st.loading) body = `<div class="empty" style="padding:18px 0">Loading chart…</div>`;
-
     else if (st.error) body = `<div class="chart-err">${st.error}</div>`;
     else body = chartSvg(st.data, t.poolAddress);
     const live = st && st.data ? `<span class="live"><span class="live-dot"></span>Live</span>` : '';
@@ -380,38 +361,32 @@
         if (r.ok) { chartState[pool] = { range: st.range, data: j }; changed = true; }
       } catch (e) {}
     }
-
     if (changed) { render(); renderResult(); }
   }
   setInterval(refreshLiveCharts, 30000);
 
   function bindCharts(root) {
     root.querySelectorAll('.chart-load').forEach(b => b.onclick = () => loadChart(b.dataset.pool, '24h'));
-
     root.querySelectorAll('.tf button').forEach(b => b.onclick = () => { const st = chartState[b.dataset.pool]; if (!st || st.range !== b.dataset.tf) loadChart(b.dataset.pool, b.dataset.tf); });
     root.querySelectorAll('.chart-wrap').forEach(w => {
       const pool = w.dataset.pool, g = chartGeom[pool];
       const svg = w.querySelector('svg'), tip = w.querySelector('.chart-tip');
-
       const xh = w.querySelector('.xh'), xl = w.querySelector('.xh-line'), xd = w.querySelector('.xh-dot');
       if (!g || !svg) return;
       const move = (e) => {
         const rect = svg.getBoundingClientRect();
         const cx = (e.touches ? e.touches[0].clientX : e.clientX);
-
         const vx = (cx - rect.left) / rect.width * g.W;
         let i = Math.round((vx - g.X0) / (g.X1 - g.X0) * (g.pts.length - 1));
         i = Math.max(0, Math.min(g.pts.length - 1, i));
         const p = g.pts[i], px = g.x(i), py = g.y(p.close);
         xh.style.display = ''; xl.setAttribute('x1', px); xl.setAttribute('x2', px); xl.setAttribute('y1', 4); xl.setAttribute('y2', 168);
-
         xd.setAttribute('cx', px); xd.setAttribute('cy', py);
         tip.hidden = false;
         tip.style.left = (px / g.W * 100) + '%';
         tip.style.top = (py / g.H * 100) + '%';
         tip.innerHTML = price(p.close) + '<small>' + tlabel(p.t, g.range) + '</small>';
       };
-
       const leave = () => { xh.style.display = 'none'; tip.hidden = true; };
       svg.addEventListener('pointermove', move);
       svg.addEventListener('pointerleave', leave);
@@ -424,23 +399,19 @@
   const resultEl = document.getElementById('result');
   const searchErr = document.getElementById('searchErr');
   document.getElementById('clearResult').onclick = () => { resultMain.hidden = true; resultEl.innerHTML = ''; searchErr.hidden = true; lastSearch = null; feedEl.hidden = false; };
-
   document.getElementById('searchForm').onsubmit = async (ev) => {
     ev.preventDefault();
     const btn = document.getElementById('searchBtn');
     const addr = document.getElementById('searchInput').value.trim();
-
     searchErr.hidden = true; btn.disabled = true; btn.textContent = 'Scouting…';
     try {
       const r = await fetch('/api/token?address=' + encodeURIComponent(addr));
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || 'Lookup failed.');
-
       lastSearch = j.token;
       renderResult();
       resultMain.hidden = false;
       feedEl.hidden = true; // scouting one token replaces the feed — show it alone
-
       resultMain.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (e) {
       searchErr.textContent = e.message; searchErr.hidden = false;
@@ -457,12 +428,10 @@
       feedEl.innerHTML = '<div class="empty">Could not load live data. Try refresh.</div>';
     }
   }
-
   document.getElementById('allBtn').onclick = (e) => { showWatchOnly = false; e.target.classList.add('on'); document.getElementById('watchBtn').classList.remove('on'); render(); };
   document.getElementById('watchBtn').onclick = (e) => { showWatchOnly = true; e.target.classList.add('on'); document.getElementById('allBtn').classList.remove('on'); render(); };
   const themeBtn = document.getElementById('themeBtn');
   function syncThemeBtn() { const dark = document.documentElement.dataset.theme !== 'light'; themeBtn.textContent = dark ? '☀ Day' : '☾ Night'; themeBtn.classList.toggle('on', !dark); }
-
   themeBtn.onclick = () => {
     const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
     document.documentElement.dataset.theme = next;
@@ -479,7 +448,6 @@
   const alertsBadge = document.getElementById('alertsBadge');
   const seenKey = 'tailscout-alerts-seen';
   const getSeen = () => new Set(JSON.parse(localStorage.getItem(seenKey) || '[]'));
-
   const setSeen = (s) => localStorage.setItem(seenKey, JSON.stringify([...s].slice(-60)));
   let currentAlerts = [];
   let alertsPrimed = false; // first load fills the panel without notifying
@@ -487,22 +455,18 @@
   function renderAlerts() {
     const seen = getSeen();
     const unseen = currentAlerts.filter(a => !seen.has(a.id)).length;
-
     alertsBadge.hidden = unseen === 0;
     alertsBadge.textContent = unseen;
     if (!currentAlerts.length) {
       alertsList.innerHTML = '<div class="empty" style="padding:16px 0">No latent heat right now — the market is quiet. Alerts appear here the moment a token starts surging.</div>';
       return;
     }
-
     alertsList.innerHTML = currentAlerts.map(a => `
       <div class="alert-item" data-addr="${a.tokenAddress || ''}">
         <div class="a-top">${a.imageUrl ? `<img class="a-img" src="${esc(a.imageUrl)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="a-sym">${a.symbol}</span><span class="a-surge">▲ ${a.surgePct}% of 1h volume in 30m</span><span class="${a.change1h >= 0 ? 'up' : 'down'}">${pct(a.change1h)} 1h</span><span>Score ${a.score}</span><span class="a-time">${new Date(a.detectedAt).toLocaleTimeString()}</span></div>
-
         <div class="a-reason">${a.reason}</div>
       </div>`).join('');
     alertsList.querySelectorAll('.alert-item').forEach(el => el.onclick = () => {
-
       const addr = el.dataset.addr;
       if (!addr) return;
       document.getElementById('searchInput').value = addr;
@@ -514,7 +478,6 @@
     try {
       const r = await fetch('/api/alerts'); const j = await r.json();
       const prev = new Set(currentAlerts.map(a => a.id));
-
       currentAlerts = j.alerts || [];
       if (alertsPrimed && 'Notification' in window && Notification.permission === 'granted') {
         for (const a of currentAlerts) {
@@ -523,12 +486,10 @@
           }
         }
       }
-
       alertsPrimed = true;
       renderAlerts();
     } catch (e) { /* quiet — next poll retries */ }
   }
-
   document.getElementById('alertsBtn').onclick = () => {
     alertsPanel.hidden = !alertsPanel.hidden;
     if (!alertsPanel.hidden) {
@@ -536,7 +497,6 @@
       renderAlerts();
     }
   };
-
   const notifyBtn = document.getElementById('notifyBtn');
   function syncNotifyBtn() {
     if (!('Notification' in window)) { notifyBtn.textContent = 'Browser notifications not supported here'; notifyBtn.disabled = true; return; }
@@ -544,7 +504,6 @@
     notifyBtn.textContent = granted ? '✓ Browser notifications on' : 'Enable browser notifications';
     notifyBtn.classList.toggle('on', granted);
   }
-
   notifyBtn.onclick = async () => { if ('Notification' in window) { await Notification.requestPermission(); syncNotifyBtn(); } };
   syncNotifyBtn();
   pollAlerts(); setInterval(pollAlerts, 60000);
