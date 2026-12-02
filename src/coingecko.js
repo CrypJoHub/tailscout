@@ -84,7 +84,7 @@ export function normalisePool(pool) {
     },
     txns: { m30: txCount("m30"), h1: txCount("h1") },
     change: {
-      m5: parseFloat(chg.m5 ?? 0), h1: parseFloat(chg.h1 ?? 0),
+      m5: parseFloat(chg.m5 ?? 0), m30: parseFloat(chg.m30 ?? 0), h1: parseFloat(chg.h1 ?? 0),
       h6: parseFloat(chg.h6 ?? 0), h24: parseFloat(chg.h24 ?? 0),
     },
     buys24, sells24,
