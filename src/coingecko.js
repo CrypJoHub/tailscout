@@ -66,6 +66,7 @@ export function normalisePool(pool) {
   const tx = a.transactions ?? {};
   const buys24 = tx.h24?.buys ?? 0;
   const sells24 = tx.h24?.sells ?? 0;
+  const txCount = (w) => (tx[w]?.buys ?? 0) + (tx[w]?.sells ?? 0);
   const baseId = pool.relationships?.base_token?.data?.id ?? "";
   return {
     tokenAddress: baseId.startsWith("solana_") ? baseId.slice(7) : null,
@@ -78,9 +79,10 @@ export function normalisePool(pool) {
     marketCapUsd: a.market_cap_usd != null ? parseFloat(a.market_cap_usd) : null,
     liquidityUsd: parseFloat(a.reserve_in_usd ?? 0),
     volume: {
-      m5: parseFloat(vol.m5 ?? 0), h1: parseFloat(vol.h1 ?? 0),
+      m5: parseFloat(vol.m5 ?? 0), m30: parseFloat(vol.m30 ?? 0), h1: parseFloat(vol.h1 ?? 0),
       h6: parseFloat(vol.h6 ?? 0), h24: parseFloat(vol.h24 ?? 0),
     },
+    txns: { m30: txCount("m30"), h1: txCount("h1") },
     change: {
       m5: parseFloat(chg.m5 ?? 0), h1: parseFloat(chg.h1 ?? 0),
       h6: parseFloat(chg.h6 ?? 0), h24: parseFloat(chg.h24 ?? 0),
