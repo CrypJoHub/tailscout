@@ -1,7 +1,7 @@
 // Shared feed pipeline — used by the local server (src/server.js) and the
 // Vercel serverless function (api/feed.js). Builds the scored, enriched,
 // explained token feed in the exact shape the UI consumes.
-import { trendingSolanaPools, newSolanaPools, normalisePool } from "./coingecko.js";
+import { trendingSolanaPools, normalisePool } from "./coingecko.js";
 import { scoreToken } from "./score.js";
 import { explainToken, verdict } from "./explain.js";
 import { enrichTop } from "./enrich.js";
@@ -23,17 +23,48 @@ export function toDisplay(t) {
   };
 }
 
+// Majors and stables are not memes — if one of these is the pool's base
+// token, it is not a trending-meme candidate.
+const NOT_MEMES = new Set([
+  "SOL", "WSOL", "USDC", "USDT", "PYUSD", "DAI", "USDH", "USDS", "USD1",
+  "ETH", "WETH", "BTC", "WBTC", "CBBTC", "MSOL", "JITOSOL", "STSOL", "BSOL", "ZEC",
+]);
+
+// Trending heat over the 30-minute → 2-hour window Sethman specified:
+// the last 30 minutes of transactions count double (freshest heat), the
+// last hour counts once, and recent volume breaks ties. Ranked most
+// trending → least.
+export function trendHeat(t) {
+  return (t.txns?.m30 ?? 0) * 2 + (t.txns?.h1 ?? 0) + (t.volume?.m30 ?? 0) / 1000;
+}
+
 export async function buildFeed() {
-  const [trending, fresh] = await Promise.all([trendingSolanaPools(), newSolanaPools()]);
+  const pages = [await trendingSolanaPools(1), await trendingSolanaPools(2)];
   const seen = new Set();
-  const scored = [];
-  for (const p of [...trending, ...fresh]) {
-    const t = normalisePool(p);
-    if (!t.poolAddress || seen.has(t.poolAddress) || t.liquidityUsd < 10_000) continue;
-    seen.add(t.poolAddress);
-    scored.push({ ...t, ...scoreToken(t) });
-  }
-  scored.sort((a, b) => b.score - a.score);
-  const enriched = await enrichTop(scored, 10);
-  return enriched.slice(0, 30).map(toDisplay);
+  const candidates = [];
+  const collect = (pools) => {
+    for (const p of pools) {
+      const t = normalisePool(p);
+      if (!t.poolAddress || seen.has(t.poolAddress)) continue;
+      seen.add(t.poolAddress);
+      if (t.liquidityUsd < 10_000) continue;
+      if (NOT_MEMES.has((t.tokenSymbol ?? "").toUpperCase())) continue;
+      candidates.push(t);
+    }
+  };
+  pages.forEach(collect);
+  if (candidates.length < 25) collect(await trendingSolanaPools(3));
+  candidates.sort((a, b) => trendHeat(b) - trendHeat(a) || b.volume.h1 - a.volume.h1);
+  // One entry per token — after the heat sort, the first pool seen for a
+  // token is its hottest one.
+  const seenTokens = new Set();
+  const ranked = candidates.filter((t) => {
+    if (!t.tokenAddress) return true;
+    if (seenTokens.has(t.tokenAddress)) return false;
+    seenTokens.add(t.tokenAddress);
+    return true;
+  });
+  const top = ranked.slice(0, 25).map((t) => ({ ...t, ...scoreToken(t) }));
+  const enriched = await enrichTop(top, 10);
+  return enriched.map(toDisplay);
 }
