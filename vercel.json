@@ -1,6 +1,1 @@
-{
-  "functions": {
-    "api/feed.js": { "maxDuration": 60 },
-    "api/token.js": { "maxDuration": 60 }
-  }
-}
+{"$schema":"https://openapi.vercel.sh/vercel.json","functions":{"api/feed.js":{"maxDuration":60}}}
