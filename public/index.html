@@ -7,8 +7,8 @@
 <title>TailScout — the long tail of Solana, explained</title>
 <link rel="icon" type="image/png" href="/favicon.png">
 <style>
-  :root { --bg:#0b0e14; --card:#121722; --line:#232b3d; --txt:#e8ecf4; --mut:#8b96ad; --acc:#7ee787; --warn:#f0b35e; --bad:#f47067; --on-acc:#0b0e14; }
-  :root[data-theme="light"] { --bg:#f4f6f8; --card:#ffffff; --line:#d8dee8; --txt:#131a26; --mut:#5d6b82; --acc:#178a43; --warn:#b97a1e; --bad:#d43a31; --on-acc:#ffffff; }
+  :root { --bg:#0b0e14; --card:#121722; --line:#232b3d; --txt:#e8ecf4; --mut:#8b96ad; --acc:#7ee787; --warn:#f0b35e; --bad:#f47067; --on-acc:#0b0e14; --shadow:0 14px 34px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.35); }
+  :root[data-theme="light"] { --bg:#edf0f3; --card:#ffffff; --line:#e2e7ee; --txt:#131a26; --mut:#5d6b82; --acc:#178a43; --warn:#b97a1e; --bad:#d43a31; --on-acc:#ffffff; --shadow:0 14px 34px rgba(19,26,38,.10), 0 2px 8px rgba(19,26,38,.05); }
   * { box-sizing:border-box; }
   [hidden] { display:none !important; }
   body { margin:0; background:var(--bg); color:var(--txt); font:15px/1.55 ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, "Liberation Mono", monospace; }
@@ -28,8 +28,8 @@
   .meta { color:var(--mut); font-size:12.5px; display:flex; gap:14px; flex-wrap:wrap; align-items:center; margin-top:28px; }
   .meta button { background:var(--card); color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:5px 12px; cursor:pointer; font-size:12.5px; }
   .meta button.on { border-color:var(--acc); color:var(--acc); }
-  main { max-width:860px; margin:0 auto; padding:14px 20px 40px; display:grid; gap:12px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; }
+  main { max-width:860px; margin:0 auto; padding:14px 20px 40px; display:grid; gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:20px 22px; box-shadow:var(--shadow); }
   .top { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
   .sym { font-weight:700; font-size:17px; }
   .score { margin-left:auto; font-weight:800; font-size:20px; }
@@ -65,6 +65,15 @@
   .chart-load:hover { color:var(--txt); border-color:var(--mut); }
   .chart-stats { display:flex; gap:16px; flex-wrap:wrap; font-size:12px; color:var(--mut); margin-top:2px; }
   .chart-err { color:var(--bad); font-size:12.5px; }
+  .chart-wrap { position:relative; }
+  .chart-tip { position:absolute; pointer-events:none; background:var(--card); border:1px solid var(--line); box-shadow:0 10px 26px rgba(10,15,20,.22); border-radius:12px; padding:6px 13px; font-weight:700; font-size:15px; transform:translate(-50%,-150%); white-space:nowrap; z-index:3; }
+  .chart-tip small { display:block; font-weight:400; font-size:11px; color:var(--mut); }
+  .live { margin-left:10px; color:var(--acc); font-size:12px; display:inline-flex; align-items:center; gap:6px; letter-spacing:.04em; }
+  .live-dot { width:8px; height:8px; border-radius:50%; background:var(--acc); animation:pulse 1.6s ease-out infinite; }
+  @keyframes pulse { 0% { box-shadow:0 0 0 0 rgba(46,160,67,.45); } 70% { box-shadow:0 0 0 7px rgba(46,160,67,0); } 100% { box-shadow:0 0 0 0 rgba(46,160,67,0); } }
+  .last-halo { animation:halo 1.6s ease-in-out infinite; }
+  @keyframes halo { 0%,100% { opacity:.45; } 50% { opacity:.08; } }
+  .chart-line { transition:d .7s ease; }
   .search-err { color:var(--bad); font-size:13.5px; margin-top:8px; }
   footer { max-width:860px; margin:0 auto; padding:0 20px 30px; color:var(--mut); font-size:12.5px; }
   .empty { color:var(--mut); text-align:center; padding:40px 0; }
@@ -161,31 +170,50 @@
   // ---- Charts (lazy, per card; fetched series are cached so feed
   // refreshes and watch toggles redraw instantly without new API calls)
   const chartState = {}; // pool -> { range, data }
+  const chartGeom = {}; // pool -> geometry of the last rendered chart (for hover)
+  let chartUid = 0;
   const price = (n) => n == null || !isFinite(n) ? '—' : '$' + (n >= 1 ? n.toFixed(2) : n.toPrecision(3));
   const tlabel = (ts, range) => { const d = new Date(ts * 1000); return range === '7d' ? d.toLocaleDateString([], { month: 'short', day: 'numeric' }) : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); };
 
-  function chartSvg(d) {
-    const W = 700, H = 182, PH = 112, X0 = 58, X1 = 692, pts = d.points;
+  function smoothPath(pts, x, y) {
+    if (pts.length < 2) return pts.length ? `M${x(0)},${y(pts[0].close)}` : '';
+    let d = `M${x(0).toFixed(1)},${y(pts[0].close).toFixed(1)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[Math.max(0, i - 1)].close, p1 = pts[i].close, p2 = pts[i + 1].close, p3 = pts[Math.min(pts.length - 1, i + 2)].close;
+      const c1x = x(i) + (x(i + 1) - x(Math.max(0, i - 1))) / 6, c1y = y(p1) + (y(p2) - y(p0)) / 6;
+      const c2x = x(i + 1) - (x(Math.min(pts.length - 1, i + 2)) - x(i)) / 6, c2y = y(p2) - (y(p3) - y(p1)) / 6;
+      d += ` C${c1x.toFixed(1)},${c1y.toFixed(1)} ${c2x.toFixed(1)},${c2y.toFixed(1)} ${x(i + 1).toFixed(1)},${y(p2).toFixed(1)}`;
+    }
+    return d;
+  }
+
+  function chartSvg(d, pool) {
+    const W = 700, H = 216, PH = 158, X0 = 64, X1 = 694, pts = d.points;
     const lo = Math.min(...pts.map(p => p.low)), hi = Math.max(...pts.map(p => p.high));
-    const span = (hi - lo) || 1, min = lo - span * 0.06, max = hi + span * 0.06;
+    const span = (hi - lo) || 1, min = lo - span * 0.07, max = hi + span * 0.07;
     const x = (i) => X0 + (X1 - X0) * (pts.length === 1 ? 0 : i / (pts.length - 1));
-    const y = (v) => 8 + (max - v) / (max - min) * (PH - 16);
-    const line = pts.map((p, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(p.close).toFixed(1)).join(' ');
+    const y = (v) => 10 + (max - v) / (max - min) * (PH - 20);
+    chartGeom[pool] = { pts, x, y, W, H, X0, X1, range: d.range };
     const light = document.documentElement.dataset.theme === 'light';
     const col = d.changePct >= 0 ? (light ? '#178a43' : '#7ee787') : (light ? '#d43a31' : '#f47067');
-    const barCol = light ? '#2f7fc4' : '#58a6ff';
-    const vmax = Math.max(...pts.map(p => p.volume)) || 1;
-    const bw = Math.max(2, (X1 - X0) / pts.length - 3);
-    const bars = pts.map((p, i) => `<rect x="${(x(i) - bw / 2).toFixed(1)}" y="${(PH + 12 + (1 - p.volume / vmax) * 26).toFixed(1)}" width="${bw.toFixed(1)}" height="${(p.volume / vmax * 26).toFixed(1)}" rx="1.5" fill="${barCol}" opacity="0.7"/>`).join('');
+    const gid = 'cg' + (++chartUid);
+    const line = smoothPath(pts, x, y);
+    const ticks = [0, 1, 2, 3].map(k => { const v = min + (max - min) * k / 3; return `<text x="${X0 - 8}" y="${(y(v) + 3).toFixed(1)}" text-anchor="end">${price(v)}</text>`; }).join('');
     const mid = pts[Math.floor(pts.length / 2)];
-    return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="auto" style="display:block" role="img" aria-label="Price chart">
-      <g stroke="var(--line)" stroke-width="1" opacity="0.6"><line x1="${X0}" y1="${y(hi)}" x2="${X1}" y2="${y(hi)}"/><line x1="${X0}" y1="${y(lo)}" x2="${X1}" y2="${y(lo)}"/></g>
-      <g fill="var(--mut)" font-size="10"><text x="2" y="${y(hi) + 3}">${price(hi)}</text><text x="2" y="${y(lo) + 3}">${price(lo)}</text>
-      <text x="${X0}" y="${H - 4}">${tlabel(pts[0].t, d.range)}</text><text x="${(x(pts.length / 2) - 14).toFixed(0)}" y="${H - 4}">${tlabel(mid.t, d.range)}</text><text x="${X1 - 40}" y="${H - 4}">${tlabel(pts[pts.length - 1].t, d.range)}</text></g>
-      <path d="${line} L${X1},${PH + 6} L${X0},${PH + 6} Z" fill="${col}" opacity="0.13"/>
-      <path d="${line}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
-      ${bars}</svg>
-      <div class="chart-stats"><span>Low <b style="color:var(--txt)">${price(d.low)}</b></span><span>High <b style="color:var(--txt)">${price(d.high)}</b></span><span>Range <b style="color:${col}">${d.changePct >= 0 ? '+' : ''}${d.changePct.toFixed(1)}%</b></span><span style="margin-left:auto">Volume by candle ↓</span></div>`;
+    const last = pts[pts.length - 1];
+    return `<div class="chart-wrap" data-pool="${pool}"><svg viewBox="0 0 ${W} ${H}" width="100%" height="auto" style="display:block" role="img" aria-label="Price chart">
+      <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${col}" stop-opacity="0.26"/><stop offset="100%" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+      <g fill="var(--mut)" font-size="10.5">${ticks}
+      <text x="${X0}" y="${H - 4}">${tlabel(pts[0].t, d.range)}</text><text x="${(x(pts.length / 2) - 14).toFixed(0)}" y="${H - 4}">${tlabel(mid.t, d.range)}</text><text x="${X1}" y="${H - 4}" text-anchor="end">${tlabel(last.t, d.range)}</text></g>
+      <line x1="${X0}" y1="${y(pts[0].close).toFixed(1)}" x2="${X1}" y2="${y(pts[0].close).toFixed(1)}" stroke="var(--mut)" stroke-width="1" stroke-dasharray="4 4" opacity="0.55"/>
+      <path class="chart-line" d="${line} L${X1},${PH + 8} L${X0},${PH + 8} Z" fill="url(#${gid})" stroke="none"/>
+      <path class="chart-line" d="${line}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle class="last-halo" cx="${x(pts.length - 1).toFixed(1)}" cy="${y(last.close).toFixed(1)}" r="9" fill="${col}"/>
+      <circle cx="${x(pts.length - 1).toFixed(1)}" cy="${y(last.close).toFixed(1)}" r="4" fill="${col}" stroke="var(--card)" stroke-width="2"/>
+      <g class="xh" style="display:none"><line class="xh-line" stroke="var(--mut)" stroke-width="1" opacity="0.7"/><circle class="xh-dot" r="4.5" fill="${col}" stroke="var(--card)" stroke-width="2"/></g>
+      <rect class="xh-zone" x="${X0}" y="0" width="${X1 - X0}" height="${PH + 10}" fill="transparent"/></svg>
+      <div class="chart-tip" hidden></div></div>
+      <div class="chart-stats"><span>Low <b style="color:var(--txt)">${price(d.low)}</b></span><span>High <b style="color:var(--txt)">${price(d.high)}</b></span><span>Range <b style="color:${col}">${d.changePct >= 0 ? '+' : ''}${d.changePct.toFixed(1)}%</b></span><span style="margin-left:auto">Live · updates every 30s</span></div>`;
   }
 
   function chartHtml(t) {
@@ -195,8 +223,9 @@
     if (!st) body = `<button class="chart-load" data-pool="${t.poolAddress}">Show price chart</button>`;
     else if (st.loading) body = `<div class="empty" style="padding:18px 0">Loading chart…</div>`;
     else if (st.error) body = `<div class="chart-err">${st.error}</div>`;
-    else body = chartSvg(st.data);
-    return `<div class="chart"><div class="chart-head"><span class="chart-title">Price chart</span><span class="tf">${tfs}</span></div><div class="chart-body">${body}</div></div>`;
+    else body = chartSvg(st.data, t.poolAddress);
+    const live = st && st.data ? `<span class="live"><span class="live-dot"></span>Live</span>` : '';
+    return `<div class="chart"><div class="chart-head"><span class="chart-title">Price chart</span>${live}<span class="tf">${tfs}</span></div><div class="chart-body">${body}</div></div>`;
   }
 
   async function loadChart(pool, range) {
@@ -211,9 +240,51 @@
     render(); renderResult();
   }
 
+  // Live charts: silently refetch every open chart so the line moves
+  // with the market (new 1-minute candles), without collapsing anything.
+  async function refreshLiveCharts() {
+    let changed = false;
+    for (const pool of Object.keys(chartState)) {
+      const st = chartState[pool];
+      if (!st || st.loading || st.error || !st.data) continue;
+      try {
+        const r = await fetch('/api/chart?pool=' + encodeURIComponent(pool) + '&range=' + st.range);
+        const j = await r.json();
+        if (r.ok) { chartState[pool] = { range: st.range, data: j }; changed = true; }
+      } catch (e) {}
+    }
+    if (changed) { render(); renderResult(); }
+  }
+  setInterval(refreshLiveCharts, 30000);
+
   function bindCharts(root) {
     root.querySelectorAll('.chart-load').forEach(b => b.onclick = () => loadChart(b.dataset.pool, '24h'));
     root.querySelectorAll('.tf button').forEach(b => b.onclick = () => { const st = chartState[b.dataset.pool]; if (!st || st.range !== b.dataset.tf) loadChart(b.dataset.pool, b.dataset.tf); });
+    root.querySelectorAll('.chart-wrap').forEach(w => {
+      const pool = w.dataset.pool, g = chartGeom[pool];
+      const svg = w.querySelector('svg'), tip = w.querySelector('.chart-tip');
+      const xh = w.querySelector('.xh'), xl = w.querySelector('.xh-line'), xd = w.querySelector('.xh-dot');
+      if (!g || !svg) return;
+      const move = (e) => {
+        const rect = svg.getBoundingClientRect();
+        const cx = (e.touches ? e.touches[0].clientX : e.clientX);
+        const vx = (cx - rect.left) / rect.width * g.W;
+        let i = Math.round((vx - g.X0) / (g.X1 - g.X0) * (g.pts.length - 1));
+        i = Math.max(0, Math.min(g.pts.length - 1, i));
+        const p = g.pts[i], px = g.x(i), py = g.y(p.close);
+        xh.style.display = ''; xl.setAttribute('x1', px); xl.setAttribute('x2', px); xl.setAttribute('y1', 4); xl.setAttribute('y2', 168);
+        xd.setAttribute('cx', px); xd.setAttribute('cy', py);
+        tip.hidden = false;
+        tip.style.left = (px / g.W * 100) + '%';
+        tip.style.top = (py / g.H * 100) + '%';
+        tip.innerHTML = price(p.close) + '<small>' + tlabel(p.t, g.range) + '</small>';
+      };
+      const leave = () => { xh.style.display = 'none'; tip.hidden = true; };
+      svg.addEventListener('pointermove', move);
+      svg.addEventListener('pointerleave', leave);
+      svg.addEventListener('touchmove', move, { passive: true });
+      svg.addEventListener('touchend', leave);
+    });
   }
 
   const resultMain = document.getElementById('resultMain');
