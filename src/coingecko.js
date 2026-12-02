@@ -126,3 +126,13 @@ export async function tokenPools(tokenAddress) {
   const j = await getJson(`${GT_BASE}/networks/solana/tokens/${tokenAddress}/pools`, keyHeaders());
   return j.data ?? [];
 }
+
+// OHLCV candles for one pool (CoinGecko onchain API). Returns the raw
+// list, newest first: [timestamp, open, high, low, close, volumeUsd].
+export async function poolOhlcv(poolAddress, timeframe, aggregate, limit) {
+  const j = await getJson(
+    `${GT_BASE}/networks/solana/pools/${poolAddress}/ohlcv/${timeframe}?aggregate=${aggregate}&limit=${limit}&currency=usd`,
+    keyHeaders()
+  );
+  return j.data?.attributes?.ohlcv_list ?? [];
+}
