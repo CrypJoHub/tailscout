@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>try { document.documentElement.dataset.theme = localStorage.getItem('tailscout-theme') || 'light'; } catch (e) { document.documentElement.dataset.theme = 'light'; }</script>
 <title>TailScout — the long tail of Solana, explained</title>
+<link rel="icon" type="image/png" href="/favicon.png">
 <style>
   :root { --bg:#0b0e14; --card:#121722; --line:#232b3d; --txt:#e8ecf4; --mut:#8b96ad; --acc:#7ee787; --warn:#f0b35e; --bad:#f47067; --on-acc:#0b0e14; }
   :root[data-theme="light"] { --bg:#f4f6f8; --card:#ffffff; --line:#d8dee8; --txt:#131a26; --mut:#5d6b82; --acc:#178a43; --warn:#b97a1e; --bad:#d43a31; --on-acc:#ffffff; }
@@ -14,7 +15,11 @@
   button, input { font:inherit; }
   header { padding:28px 20px 8px; max-width:860px; margin:0 auto; }
   .brand { display:flex; align-items:flex-start; gap:12px; }
-  .brand h1 { flex:1; }
+  .brand .logo { flex:1; }
+  .logo-img { height:66px; width:auto; display:block; }
+  .logo-night { display:none; }
+  :root[data-theme="dark"] .logo-day { display:none; }
+  :root[data-theme="dark"] .logo-night { display:block; }
   #themeBtn { background:var(--card); color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:6px 13px; cursor:pointer; font-size:12.5px; white-space:nowrap; margin-top:4px; }
   #themeBtn.on { border-color:var(--acc); color:var(--acc); }
   h1 { font-size:30px; margin:0 0 4px; letter-spacing:-.5px; }
@@ -68,7 +73,7 @@
 <body>
 <header>
   <div class="brand">
-    <h1>Tail<span class="tail">Scout</span></h1>
+    <div class="logo"><img class="logo-img logo-day" src="/logo-day.png" alt="TailScout"><img class="logo-img logo-night" src="/logo-night.png" alt="TailScout"></div>
     <button id="themeBtn" type="button" title="Toggle day / night display">☾ Night</button>
   </div>
   <p class="sub">An AI agent that reads the long tail of Solana tokens — the thousands of small tokens the big screeners bury — scores each one, and explains it in plain English: what it is, why it's moving, and what could hurt you.</p>
