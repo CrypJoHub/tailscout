@@ -92,6 +92,23 @@ export function normalisePool(pool) {
   };
 }
 
+// Batch token identity (name + image) for up to 30 addresses in ONE call —
+// used so every card can show the token's picture, not just enriched ones.
+// Returns a Map: address -> { name, imageUrl }. Works keyless too.
+export async function tokensMulti(addresses) {
+  const list = [...new Set(addresses.filter(Boolean))].slice(0, 30);
+  const out = new Map();
+  if (!list.length) return out;
+  try {
+    const j = await getJson(`${GT_BASE}/networks/solana/tokens/multi/${list.join(",")}`, keyHeaders());
+    for (const d of j.data ?? []) {
+      const a = d.attributes ?? {};
+      if (a.address) out.set(a.address, { name: a.name ?? null, imageUrl: a.image_url ?? null });
+    }
+  } catch { /* images are additive; never fail the feed over them */ }
+  return out;
+}
+
 // Token info via the CoinGecko onchain API (Pro key): name, image,
 // coingecko_coin_id, supply, and socials where available.
 export async function tokenInfo(tokenAddress) {
