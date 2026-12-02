@@ -8,6 +8,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { buildFeed } from "./feed.js";
 import { lookupToken } from "./lookup.js";
+import { getPoolChart } from "./chart.js";
 
 const PORT = process.env.PORT || 4173;
 let cache = { at: 0, data: null };
@@ -23,7 +24,18 @@ const html = await readFile(new URL("../public/index.html", import.meta.url), "u
 
 createServer(async (req, res) => {
   try {
-    if (req.url.startsWith("/api/token")) {
+    if (req.url.startsWith("/api/chart")) {
+      const u = new URL(req.url, "http://localhost");
+      try {
+        const chart = await getPoolChart(u.searchParams.get("pool") ?? "", u.searchParams.get("range") ?? "24h");
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify(chart));
+      } catch (e) {
+        const code = e.code === "NO_DATA" ? 404 : e.code ? 400 : 500;
+        res.writeHead(code, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: e.message ?? String(e) }));
+      }
+    } else if (req.url.startsWith("/api/token")) {
       const address = new URL(req.url, "http://localhost").searchParams.get("address") ?? "";
       try {
         const token = await lookupToken(address);
