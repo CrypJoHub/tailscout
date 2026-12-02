@@ -7,6 +7,7 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { buildFeed } from "./feed.js";
+import { buildAlerts } from "./alerts.js";
 import { lookupToken } from "./lookup.js";
 import { getPoolChart } from "./chart.js";
 
@@ -46,6 +47,10 @@ createServer(async (req, res) => {
         res.writeHead(code, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ error: e.message ?? String(e) }));
       }
+    } else if (req.url === "/api/alerts") {
+      const alerts = await buildAlerts();
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ alerts, updatedAt: new Date().toISOString() }));
     } else if (req.url === "/api/feed") {
       const data = await cachedFeed();
       res.writeHead(200, { "Content-Type": "application/json" });
