@@ -2,7 +2,7 @@
 // Given a Solana token mint address, find its deepest pool, score it,
 // enrich it (identity + holder concentration) and explain it, in exactly
 // the display shape the feed uses, so the UI renders it identically.
-import { tokenPools, normalisePool } from "./coingecko.js";
+import { tokenPools, normalisePool, tokensMulti } from "./coingecko.js";
 import { scoreToken } from "./score.js";
 import { enrichToken } from "./enrich.js";
 import { toDisplay } from "./feed.js";
@@ -31,5 +31,10 @@ export async function lookupToken(address) {
   const best = normalised[0];
   const scored = { ...best, ...scoreToken(best) };
   const enriched = await enrichToken(scored);
+  if (!enriched.imageUrl) {
+    const media = await tokensMulti([addr]);
+    const m = media.get(addr);
+    if (m) { enriched.imageUrl = m.imageUrl; if (!enriched.tokenName) enriched.tokenName = m.name; }
+  }
   return toDisplay(enriched);
 }
