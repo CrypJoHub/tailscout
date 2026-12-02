@@ -32,6 +32,7 @@
   .card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:20px 22px; box-shadow:var(--shadow); }
   .top { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
   .sym { font-weight:700; font-size:17px; }
+  .rank { color:var(--mut); font-weight:700; font-size:14px; }
   .score { margin-left:auto; font-weight:800; font-size:20px; }
   .s-hi { color:var(--acc); } .s-mid { color:var(--warn); } .s-lo { color:var(--bad); }
   .verdict { color:var(--mut); font-size:13px; }
@@ -118,6 +119,7 @@
     return `
       <article class="card">
         <div class="top">
+          ${t.rank ? `<span class="rank">#${t.rank}</span>` : ''}
           <span class="sym">${t.symbol}</span>
           <span class="verdict">${t.verdict}</span>
           <span class="score ${sClass(t.score)}">${t.score}<small style="font-size:12px;color:var(--mut)">/100</small></span>
@@ -157,7 +159,7 @@
     const watch = getWatch(); setWatch(watch);
     const list = showWatchOnly ? tokens.filter(t => watch.has(t.poolAddress)) : tokens;
     if (!list.length) { feedEl.innerHTML = '<div class="empty">' + (showWatchOnly ? 'Nothing on your watchlist yet — tap ☆ Watch on any token.' : 'No tokens passed the liquidity floor right now.') + '</div>'; return; }
-    feedEl.innerHTML = list.map(t => cardHtml(t, watch)).join('');
+    feedEl.innerHTML = list.map((t, i) => cardHtml({ ...t, rank: i + 1 }, watch)).join('');
     bindWatch(feedEl); bindCharts(feedEl);
   }
   let lastSearch = null;
@@ -290,7 +292,7 @@
   const resultMain = document.getElementById('resultMain');
   const resultEl = document.getElementById('result');
   const searchErr = document.getElementById('searchErr');
-  document.getElementById('clearResult').onclick = () => { resultMain.hidden = true; resultEl.innerHTML = ''; searchErr.hidden = true; lastSearch = null; };
+  document.getElementById('clearResult').onclick = () => { resultMain.hidden = true; resultEl.innerHTML = ''; searchErr.hidden = true; lastSearch = null; feedEl.hidden = false; };
   document.getElementById('searchForm').onsubmit = async (ev) => {
     ev.preventDefault();
     const btn = document.getElementById('searchBtn');
@@ -303,6 +305,7 @@
       lastSearch = j.token;
       renderResult();
       resultMain.hidden = false;
+      feedEl.hidden = true; // scouting one token replaces the feed — show it alone
       resultMain.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (e) {
       searchErr.textContent = e.message; searchErr.hidden = false;
@@ -313,7 +316,7 @@
     try {
       const r = await fetch('/api/feed'); const j = await r.json();
       tokens = j.tokens || [];
-      document.getElementById('updated').textContent = 'Updated ' + new Date(j.updatedAt).toLocaleTimeString() + ' · ' + tokens.length + ' tokens scored';
+      document.getElementById('updated').textContent = 'Top ' + tokens.length + ' trending memes · ranked by the last 30m–2h of activity · Updated ' + new Date(j.updatedAt).toLocaleTimeString();
       render();
     } catch (e) {
       feedEl.innerHTML = '<div class="empty">Could not load live data. Try refresh.</div>';
