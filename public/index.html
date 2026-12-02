@@ -76,6 +76,21 @@
   @keyframes halo { 0%,100% { opacity:.45; } 50% { opacity:.08; } }
   .chart-line { transition:d .7s ease; }
   .search-err { color:var(--bad); font-size:13.5px; margin-top:8px; }
+  #alertsBtn { position:relative; }
+  #alertsBtn .badge { position:absolute; top:-7px; right:-7px; background:var(--bad); color:#fff; font-size:10.5px; font-weight:700; min-width:18px; height:18px; border-radius:9px; display:inline-flex; align-items:center; justify-content:center; padding:0 5px; }
+  .alerts-panel { max-width:860px; margin:0 auto; padding:0 20px; }
+  .alerts-box { background:var(--card); border:1px solid var(--line); border-radius:20px; box-shadow:var(--shadow); padding:18px 22px; margin-top:14px; }
+  .alerts-box h2 { font-size:14px; margin:0 0 4px; letter-spacing:.06em; text-transform:uppercase; }
+  .alerts-box .hint { color:var(--mut); font-size:12.5px; margin:0 0 12px; }
+  .alert-item { border-top:1px dashed var(--line); padding:11px 0; cursor:pointer; }
+  .alert-item:first-of-type { border-top:none; }
+  .alert-item .a-top { display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; }
+  .alert-item .a-sym { font-weight:700; }
+  .alert-item .a-surge { color:var(--bad); font-weight:700; font-size:12.5px; }
+  .alert-item .a-time { margin-left:auto; color:var(--mut); font-size:12px; }
+  .alert-item .a-reason { color:var(--mut); font-size:13px; margin-top:3px; }
+  #notifyBtn { background:none; border:1px solid var(--line); color:var(--txt); border-radius:8px; padding:5px 12px; cursor:pointer; font-size:12.5px; margin-bottom:10px; }
+  #notifyBtn.on { border-color:var(--acc); color:var(--acc); }
   footer { max-width:860px; margin:0 auto; padding:0 20px 30px; color:var(--mut); font-size:12.5px; }
   .empty { color:var(--mut); text-align:center; padding:40px 0; }
 </style>
@@ -91,6 +106,7 @@
     <span id="updated">Loading live data…</span>
     <button id="allBtn" class="on">All tokens</button>
     <button id="watchBtn">★ Watchlist (<span id="wcount">0</span>)</button>
+    <button id="alertsBtn" type="button">🔔 Alerts<span class="badge" id="alertsBadge" hidden>0</span></button>
     <span>Data by CoinGecko API</span>
   </div>
   <form class="search" id="searchForm">
@@ -99,6 +115,14 @@
   </form>
   <div class="search-err" id="searchErr" hidden></div>
 </header>
+<div class="alerts-panel" id="alertsPanel" hidden>
+  <div class="alerts-box">
+    <h2>🔔 Market alerts — latent heat</h2>
+    <p class="hint">Tokens heating up before they trend: an outsized share of their last hour's volume landed in the last 30 minutes, on real liquidity, before the price runs. Checked every minute. Tap an alert to scout the token.</p>
+    <button id="notifyBtn" type="button">Enable browser notifications</button>
+    <div id="alertsList"><div class="empty" style="padding:16px 0">Scanning for latent heat…</div></div>
+  </div>
+</div>
 <main id="resultMain" hidden>
   <div class="result-head"><span>Search result</span><button id="clearResult" type="button">Clear ✕</button></div>
   <div id="result"></div>
@@ -334,6 +358,73 @@
   };
   syncThemeBtn();
   load(); setInterval(load, 120000);
+
+  // ---- Market alerts (latent heat): poll every 60s, badge the unseen,
+  // optionally fire a browser Notification, tap an alert to scout it.
+  const alertsPanel = document.getElementById('alertsPanel');
+  const alertsList = document.getElementById('alertsList');
+  const alertsBadge = document.getElementById('alertsBadge');
+  const seenKey = 'tailscout-alerts-seen';
+  const getSeen = () => new Set(JSON.parse(localStorage.getItem(seenKey) || '[]'));
+  const setSeen = (s) => localStorage.setItem(seenKey, JSON.stringify([...s].slice(-60)));
+  let currentAlerts = [];
+  let alertsPrimed = false; // first load fills the panel without notifying
+
+  function renderAlerts() {
+    const seen = getSeen();
+    const unseen = currentAlerts.filter(a => !seen.has(a.id)).length;
+    alertsBadge.hidden = unseen === 0;
+    alertsBadge.textContent = unseen;
+    if (!currentAlerts.length) {
+      alertsList.innerHTML = '<div class="empty" style="padding:16px 0">No latent heat right now — the market is quiet. Alerts appear here the moment a token starts surging.</div>';
+      return;
+    }
+    alertsList.innerHTML = currentAlerts.map(a => `
+      <div class="alert-item" data-addr="${a.tokenAddress || ''}">
+        <div class="a-top"><span class="a-sym">${a.symbol}</span><span class="a-surge">▲ ${a.surgePct}% of 1h volume in 30m</span><span class="${a.change1h >= 0 ? 'up' : 'down'}">${pct(a.change1h)} 1h</span><span>Score ${a.score}</span><span class="a-time">${new Date(a.detectedAt).toLocaleTimeString()}</span></div>
+        <div class="a-reason">${a.reason}</div>
+      </div>`).join('');
+    alertsList.querySelectorAll('.alert-item').forEach(el => el.onclick = () => {
+      const addr = el.dataset.addr;
+      if (!addr) return;
+      document.getElementById('searchInput').value = addr;
+      document.getElementById('searchForm').requestSubmit();
+    });
+  }
+
+  async function pollAlerts() {
+    try {
+      const r = await fetch('/api/alerts'); const j = await r.json();
+      const prev = new Set(currentAlerts.map(a => a.id));
+      currentAlerts = j.alerts || [];
+      if (alertsPrimed && 'Notification' in window && Notification.permission === 'granted') {
+        for (const a of currentAlerts) {
+          if (!prev.has(a.id) && !getSeen().has(a.id)) {
+            new Notification('TailScout: ' + a.symbol + ' is heating up', { body: a.reason, icon: '/favicon.png' });
+          }
+        }
+      }
+      alertsPrimed = true;
+      renderAlerts();
+    } catch (e) { /* quiet — next poll retries */ }
+  }
+  document.getElementById('alertsBtn').onclick = () => {
+    alertsPanel.hidden = !alertsPanel.hidden;
+    if (!alertsPanel.hidden) {
+      const s = getSeen(); currentAlerts.forEach(a => s.add(a.id)); setSeen(s);
+      renderAlerts();
+    }
+  };
+  const notifyBtn = document.getElementById('notifyBtn');
+  function syncNotifyBtn() {
+    if (!('Notification' in window)) { notifyBtn.textContent = 'Browser notifications not supported here'; notifyBtn.disabled = true; return; }
+    const granted = Notification.permission === 'granted';
+    notifyBtn.textContent = granted ? '✓ Browser notifications on' : 'Enable browser notifications';
+    notifyBtn.classList.toggle('on', granted);
+  }
+  notifyBtn.onclick = async () => { if ('Notification' in window) { await Notification.requestPermission(); syncNotifyBtn(); } };
+  syncNotifyBtn();
+  pollAlerts(); setInterval(pollAlerts, 60000);
 </script>
 </body>
 </html>
