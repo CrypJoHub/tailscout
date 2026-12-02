@@ -1,7 +1,7 @@
 // Shared feed pipeline — used by the local server (src/server.js) and the
 // Vercel serverless function (api/feed.js). Builds the scored, enriched,
 // explained token feed in the exact shape the UI consumes.
-import { trendingSolanaPools, normalisePool } from "./coingecko.js";
+import { trendingSolanaPools, normalisePool, tokensMulti } from "./coingecko.js";
 import { scoreToken } from "./score.js";
 import { explainToken, verdict } from "./explain.js";
 import { enrichTop } from "./enrich.js";
@@ -66,5 +66,14 @@ export async function buildFeed() {
   });
   const top = ranked.slice(0, 25).map((t) => ({ ...t, ...scoreToken(t) }));
   const enriched = await enrichTop(top, 10);
+  // Every card gets the token's picture + real name (one batch call).
+  const media = await tokensMulti(enriched.map((t) => t.tokenAddress));
+  for (const t of enriched) {
+    const m = media.get(t.tokenAddress);
+    if (m) {
+      if (!t.imageUrl) t.imageUrl = m.imageUrl;
+      if (!t.tokenName) t.tokenName = m.name;
+    }
+  }
   return enriched.map(toDisplay);
 }
