@@ -30,8 +30,12 @@
   .meta button.on { border-color:var(--acc); color:var(--acc); }
   main { max-width:860px; margin:0 auto; padding:14px 20px 40px; display:grid; gap:16px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:20px 22px; box-shadow:var(--shadow); }
-  .top { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+  .top { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .tok-img { width:32px; height:32px; border-radius:50%; object-fit:cover; flex:none; background:var(--line); }
+  .tok-fallback { width:32px; height:32px; border-radius:50%; flex:none; display:inline-flex; align-items:center; justify-content:center; background:var(--line); color:var(--mut); font-weight:700; font-size:14px; }
+  .a-img { width:22px; height:22px; border-radius:50%; object-fit:cover; flex:none; background:var(--line); vertical-align:middle; }
   .sym { font-weight:700; font-size:17px; }
+  .tname { color:var(--mut); font-size:13px; }
   .rank { color:var(--mut); font-weight:700; font-size:14px; }
   .score { margin-left:auto; font-weight:800; font-size:20px; }
   .s-hi { color:var(--acc); } .s-mid { color:var(--warn); } .s-lo { color:var(--bad); }
@@ -139,12 +143,21 @@
   const pct = (n) => n == null || !isFinite(n) ? '—' : (n >= 0 ? '+' : '') + n.toFixed(1) + '%';
   const sClass = (s) => s >= 75 ? 's-hi' : s >= 55 ? 's-mid' : 's-lo';
 
+  const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  function tokImg(t, cls) {
+    const letter = esc((t.symbol || '?').slice(0, 1).toUpperCase());
+    if (t.imageUrl) return `<img class="${cls}" src="${esc(t.imageUrl)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=&quot;tok-fallback&quot;>${letter}</span>'">`;
+    return `<span class="tok-fallback">${letter}</span>`;
+  }
+
   function cardHtml(t, watch) {
     return `
       <article class="card">
         <div class="top">
           ${t.rank ? `<span class="rank">#${t.rank}</span>` : ''}
+          ${tokImg(t, 'tok-img')}
           <span class="sym">${t.symbol}</span>
+          ${t.tokenName && t.tokenName.toUpperCase() !== (t.symbol || '').toUpperCase() ? `<span class="tname">${esc(t.tokenName)}</span>` : ''}
           <span class="verdict">${t.verdict}</span>
           <span class="score ${sClass(t.score)}">${t.score}<small style="font-size:12px;color:var(--mut)">/100</small></span>
         </div>
@@ -381,7 +394,7 @@
     }
     alertsList.innerHTML = currentAlerts.map(a => `
       <div class="alert-item" data-addr="${a.tokenAddress || ''}">
-        <div class="a-top"><span class="a-sym">${a.symbol}</span><span class="a-surge">▲ ${a.surgePct}% of 1h volume in 30m</span><span class="${a.change1h >= 0 ? 'up' : 'down'}">${pct(a.change1h)} 1h</span><span>Score ${a.score}</span><span class="a-time">${new Date(a.detectedAt).toLocaleTimeString()}</span></div>
+        <div class="a-top">${a.imageUrl ? `<img class="a-img" src="${esc(a.imageUrl)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="a-sym">${a.symbol}</span><span class="a-surge">▲ ${a.surgePct}% of 1h volume in 30m</span><span class="${a.change1h >= 0 ? 'up' : 'down'}">${pct(a.change1h)} 1h</span><span>Score ${a.score}</span><span class="a-time">${new Date(a.detectedAt).toLocaleTimeString()}</span></div>
         <div class="a-reason">${a.reason}</div>
       </div>`).join('');
     alertsList.querySelectorAll('.alert-item').forEach(el => el.onclick = () => {
