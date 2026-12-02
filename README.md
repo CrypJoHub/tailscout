@@ -1,5 +1,7 @@
 # TailScout
 
+<img src="public/logo-day.png" alt="TailScout" width="420">
+
 An AI agent that scouts the **long tail of Solana tokens** — the thousands of
 small tokens the big screeners bury — scores each one, and explains it in
 plain English: what it is, why it's moving, and what could hurt you.
