@@ -76,7 +76,7 @@ Star tokens into a personal watchlist and filter the feed to just them:
 
 ![Watchlist](docs/watchlist.png)
 
-Every card carries a live price chart (1H / 6H / 24H / 7D) with volume bars, drawn from the pool's OHLCV history:
+Every card carries a live price chart (1H / 6H / 24H / 7D) — a smooth line with a gradient fill, low/high/range stats and a pulsing Live badge, re-fetching every 30 seconds, drawn from the pool's OHLCV history:
 
 ![Price chart](docs/chart.png)
 
