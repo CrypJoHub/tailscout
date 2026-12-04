@@ -4,7 +4,7 @@
 // the last 30 minutes to 1 hour of activity). One entry per token, its
 // highest-ranked pool, no cap, the belt loops seamlessly and streams new
 // arrivals in. NOT the scored feed's 25, and on its own refresh
-// cycle (2 minutes at the API, checked every minute by the page, which
+// cycle (1 minute at the API, checked every minute by the page, which
 // streams changes into the moving belt without resetting it).
 // Slim items only: symbol, price, 24h change, photo, address.
 import { trendingSolanaPools, normalisePool, tokensMulti } from "./coingecko.js";
