@@ -11,6 +11,7 @@ import { buildAlerts } from "./alerts.js";
 import { checkWatched } from "./guardian.js";
 import { askTokens } from "./ask.js";
 import { buildFresh } from "./fresh.js";
+import { buildTicker } from "./ticker.js";
 import { lookupToken } from "./lookup.js";
 import { getPoolChart } from "./chart.js";
 import { normalizeLang } from "./i18n.js";
@@ -19,6 +20,15 @@ const PORT = process.env.PORT || 4173;
 const feedCaches = new Map(); // lang -> { at, data }
 const guardianCaches = new Map(); // pools|lang -> { at, data }
 const freshCaches = new Map(); // lang -> { at, data }
+let tickerCache = null; // { at, data } — the ticker runs on its own 5-minute cycle
+
+async function cachedTicker() {
+  if (tickerCache && Date.now() - tickerCache.at < 300_000) return tickerCache.data;
+  const tokens = await buildTicker();
+  const data = { updatedAt: new Date().toISOString(), tokens };
+  tickerCache = { at: Date.now(), data };
+  return data;
+}
 
 async function cachedFresh(lang) {
   const c = freshCaches.get(lang);
@@ -99,7 +109,11 @@ createServer(async (req, res) => {
       const alerts = await buildAlerts(lang);
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ alerts, updatedAt: new Date().toISOString() }));
-    } else if (req.url.startsWith("/api/feed")) {
+    } else if (req.url.startsWith("/api/ticker")) {
+      const data = await cachedTicker();
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(data));
+        } else if (req.url.startsWith("/api/feed")) {
       const lang = normalizeLang(new URL(req.url, "http://localhost").searchParams.get("lang"));
       const data = await cachedFeed(lang);
       res.writeHead(200, { "Content-Type": "application/json" });
