@@ -16,7 +16,7 @@ const money = (n) => {
 export function verdict(score) {
   if (score >= 75) return "Worth a closer look";
   if (score >= 55) return "Interesting, but flawed";
-  if (score >= 35) return "Weak — mostly risk";
+  if (score >= 35) return "Weak, mostly risk";
   return "Avoid unless you enjoy gambling";
 }
 
@@ -25,7 +25,7 @@ export function explainToken(t) {
   const fdv = t.fdvUsd ?? t.marketCapUsd;
 
   // Sentence 1 — what it is: a long-tail token with size, liquidity and age.
-  const s1 = `${t.tokenSymbol} is a small Solana token trading at ${money(fdv)} fully-diluted value, ` +
+  const s1 = `${t.tokenSymbol} is a small Solana token trading at ${money(fdv)} fully, diluted value, ` +
     `with ${money(t.liquidityUsd)} of liquidity in its main pool` +
     (ageDays != null ? `, which has been alive for ${ageDays < 1 ? (ageDays * 24).toFixed(0) + " hours" : ageDays.toFixed(0) + " days"}.` : ".");
 
@@ -34,11 +34,11 @@ export function explainToken(t) {
   const chg = t.change.h24 ?? 0;
   const direction = chg > 3 ? `up ${chg.toFixed(1)}% in 24h` : chg < -3 ? `down ${Math.abs(chg).toFixed(1)}% in 24h` : "roughly flat over 24h";
   const flow = t.buySellRatio >= 0.8 && t.buySellRatio <= 1.6
-    ? "buyers and sellers are balanced, so the price is being set by real two-sided trading"
+    ? "buyers and sellers are balanced, so the price is being set by real two, sided trading"
     : t.buySellRatio > 1.6
       ? "buyers heavily outnumber sellers, which pushes the price up but often reverses fast"
       : "sellers outnumber buyers, so holders are heading for the exit";
-  s2 = `It is ${direction} on ${money(t.volume.h24)} of daily volume — ${flow}.`;
+  s2 = `It is ${direction} on ${money(t.volume.h24)} of daily volume, ${flow}.`;
 
   // Sentence 3 — the biggest risk, or the strongest point if no flags.
   const s3 = t.flags.length
@@ -46,7 +46,7 @@ export function explainToken(t) {
     : `No major red flags in the data: liquidity is workable for its size, and nothing in the volume, price action or pool age trips a warning.`;
 
   return {
-    headline: `${t.tokenSymbol} — ${verdict(t.score)} (${t.score}/100)`,
+    headline: `${t.tokenSymbol}, ${verdict(t.score)} (${t.score}/100)`,
     whatItIs: s1,
     whyMoving: s2,
     biggestRisk: s3,
