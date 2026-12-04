@@ -24,8 +24,8 @@ export function latentHeat(t) {
   if ((t.change?.h24 ?? 0) > 400) return null;  // topped on the day
   const strength = surge * Math.log10(volH1);
   const reason =
-    `${money(volM30)} traded in the last 30 min — ${Math.round(surge * 100)}% of its last hour's ` +
-    `${money(volH1)} volume — with price ${(t.change.h1 >= 0 ? "+" : "") + t.change.h1.toFixed(1)}% in 1h ` +
+    `${money(volM30)} traded in the last 30 min, ${Math.round(surge * 100)}% of its last hour's ` +
+    `${money(volH1)} volume, with price ${(t.change.h1 >= 0 ? "+" : "") + t.change.h1.toFixed(1)}% in 1h ` +
     `and ${money(t.liquidityUsd)} liquidity. Heating up before it trends.`;
   return { surge, strength, reason };
 }
