@@ -13,7 +13,8 @@
   [hidden] { display:none !important; }
   body { margin:0; background:var(--bg); color:var(--txt); font:15px/1.55 ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, "Liberation Mono", monospace; }
   button, input { font:inherit; }
-  header { padding:28px 20px 8px; max-width:860px; margin:0 auto; position:relative; }
+  header { padding:0 20px 8px; max-width:860px; margin:0 auto; position:relative; }
+  .topbar { position:sticky; top:12px; z-index:45; max-width:860px; margin:28px auto 0; padding:0 20px; }
   .brand { display:flex; align-items:center; gap:12px; background:var(--card); border-radius:999px; box-shadow:var(--shadow); padding:12px 14px 12px 24px; }
   .brand-actions { display:flex; gap:10px; align-items:center; flex:none; }
   .brand .logo { flex:1; }
@@ -83,7 +84,7 @@
   .search-err { color:var(--bad); font-size:13.5px; margin-top:8px; }
   #alertsBtn { position:relative; }
   #alertsBtn .badge { position:absolute; top:-7px; right:-7px; background:var(--bad); color:#fff; font-size:10.5px; font-weight:700; min-width:18px; height:18px; border-radius:9px; display:inline-flex; align-items:center; justify-content:center; padding:0 5px; }
-  .alerts-panel { position:absolute; top:calc(100% + 6px); left:20px; right:20px; z-index:40; }
+  .alerts-panel { position:absolute; top:calc(100% + 6px); left:20px; right:20px; z-index:46; }
   .alerts-box { background:var(--card); border:1px solid var(--line); border-radius:20px; box-shadow:var(--shadow); padding:18px 22px; animation:drop .18s ease; max-height:70vh; overflow:auto; }
   @keyframes drop { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
   .alerts-box h2 { font-size:14px; margin:0 0 4px; letter-spacing:.06em; text-transform:uppercase; }
@@ -195,15 +196,25 @@
     })();
   })();
 </script>
-<header>
+<div class="topbar">
   <div class="brand">
-    <div class="logo"><img class="logo-img logo-day" src="/logo-day.png" alt="TailScout"><img class="logo-img logo-night" src="/logo-night.png" alt="TailScout"></div>
-    <div class="brand-actions">
-      <button id="alertsBtn" type="button">🔔 Alerts<span class="badge" id="alertsBadge" hidden>0</span></button>
-      <button id="themeBtn" type="button" title="Toggle day / night display">☾ Night</button>
+      <div class="logo"><img class="logo-img logo-day" src="/logo-day.png" alt="TailScout"><img class="logo-img logo-night" src="/logo-night.png" alt="TailScout"></div>
+      <div class="brand-actions">
+        <button id="alertsBtn" type="button">🔔 Alerts<span class="badge" id="alertsBadge" hidden>0</span></button>
+        <button id="themeBtn" type="button" title="Toggle day / night display">☾ Night</button>
+      </div>
+    </div>
+  <div class="alerts-panel" id="alertsPanel" hidden>
+    <div class="alerts-box">
+      <h2>🔔 Market alerts, latent heat</h2>
+      <p class="hint">Tokens heating up before they trend: an outsized share of their last hour's volume landed in the last 30 minutes, on real liquidity, before the price runs. Checked every minute. Tap an alert to see the token's full details.</p>
+      <button id="notifyBtn" type="button">Enable browser notifications</button>
+      <div id="alertsList"><div class="empty" style="padding:16px 0">Scanning for latent heat…</div></div>
     </div>
   </div>
-  <p class="sub">An AI agent that reads the long tail of Solana tokens, the thousands of small tokens the big screeners bury, scores each one, and explains it in plain English: what it is, why it's moving, and what could hurt you.</p>
+</div>
+<header>
+    <p class="sub">An AI agent that reads the long tail of Solana tokens, the thousands of small tokens the big screeners bury, scores each one, and explains it in plain English: what it is, why it's moving, and what could hurt you.</p>
   <div class="meta">
     <span id="updated">Loading live data…</span>
     <button id="allBtn" class="on">All tokens</button>
@@ -215,14 +226,6 @@
     <button id="searchBtn" type="submit">Scout it</button>
   </form>
   <div class="search-err" id="searchErr" hidden></div>
-  <div class="alerts-panel" id="alertsPanel" hidden>
-    <div class="alerts-box">
-      <h2>🔔 Market alerts, latent heat</h2>
-      <p class="hint">Tokens heating up before they trend: an outsized share of their last hour's volume landed in the last 30 minutes, on real liquidity, before the price runs. Checked every minute. Tap an alert to see the token's full details.</p>
-      <button id="notifyBtn" type="button">Enable browser notifications</button>
-      <div id="alertsList"><div class="empty" style="padding:16px 0">Scanning for latent heat…</div></div>
-    </div>
-  </div>
 </header>
 <main id="resultMain" hidden>
   <div class="result-head"><span>Search result</span><button id="clearResult" type="button">Clear ✕</button></div>
