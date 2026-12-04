@@ -84,8 +84,7 @@ createServer(async (req, res) => {
     } else if (req.url.startsWith("/api/ask")) {
       const u = new URL(req.url, "http://localhost");
       const lang = normalizeLang(u.searchParams.get("lang"));
-      const feed = await cachedFeed(lang); // scan the same cached trending 25
-      const result = await askTokens(u.searchParams.get("q") ?? "", lang, feed.tokens);
+      const result = await askTokens(u.searchParams.get("q") ?? "", lang);
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify(result));
     } else if (req.url.startsWith("/api/guardian")) {
