@@ -13,7 +13,7 @@ The platform is available in 25 languages, selectable from the 🌐 button in th
 
 **Guardian mode** watches the tokens you star. Star a token and TailScout remembers its score, its liquidity and its holder concentration, rechecks it every minute, and warns you in the alerts panel, with a browser notification if you allow it, when the score falls away, the liquidity starts draining, or the top holders pile in, the three moves that usually come before a rug.
 
-**Ask TailScout** takes plain words instead of filter sliders. Type what you want, safe tokens under $1M, high volume, not a pump, fresh tokens with deep liquidity, and it answers from the trending 25 with the criteria it understood printed as chips, plus a why it matched line on every card it returns.
+**Ask TailScout** takes plain words instead of filter sliders. Type what you want, safe tokens under $1M, high volume, not a pump, fresh tokens with deep liquidity, and it scans the wider Solana meme ecosystem, the top pools across Solana DEXs, scores every token it finds, and answers with the safest matches first, 20 to a page, up to 100 matches, with the criteria it understood printed as chips, plus a why it matched line on every card it returns.
 
 The **Fresh tab** lists the newest Solana pools from CoinGecko's new pools feed, newest first, each one scored on arrival with its age printed on the card, so a launch that is minutes old arrives with its young pool, thin liquidity and one sided trading flags already showing.
 
