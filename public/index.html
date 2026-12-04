@@ -825,7 +825,7 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
   function tickerItem(t) {
     const up = t.change24 >= 0;
     const img = t.imageUrl
-      ? `<img src="${esc(t.imageUrl)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=\\'tk-fb\\'>${esc((t.symbol || '?').slice(0, 1))}</span>'">`
+      ? `<img src="${esc(t.imageUrl)}" alt=" onerror="this.outerHTML='<span class=\\'tk-fb\\'>${esc((t.symbol || '?').slice(0, 1))}</span>'">`
       : `<span class="tk-fb">${esc((t.symbol || '?').slice(0, 1))}</span>`;
     return `<span class="tk" data-addr="${esc(t.tokenAddress)}">${img}<span class="tk-s">${esc(t.symbol)}</span><span class="tk-p">${tkPrice(t.priceUsd)}</span><span class="tk-c ${up ? 'up' : 'dn'}">${up ? '▲' : '▼'} ${Math.abs(t.change24).toFixed(1)}%</span></span>`;
   }
