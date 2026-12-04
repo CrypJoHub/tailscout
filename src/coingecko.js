@@ -161,9 +161,35 @@ export function holderConcentration(holders, n = 10) {
 
 // All DEX pools for one token (CoinGecko onchain API), best first.
 // Used by contract-address search: pick the deepest pool and score it.
-export async function tokenPools(tokenAddress) {
-  const j = await getJson(`${GT_BASE}/networks/solana/tokens/${tokenAddress}/pools`, keyHeaders());
+export async function tokenPools(tokenAddress, page = 1) {
+  const j = await getJson(`${GT_BASE}/networks/solana/tokens/${tokenAddress}/pools?page=${page}`, keyHeaders());
   return j.data ?? [];
+}
+
+// Token-level data from the CoinGecko onchain API: the token's own
+// identity, price, FDV, market cap, total reserve and 24h volume (not a
+// pool's). Returns null when GeckoTerminal does not know the token.
+// Search uses this for tokens that trade only as a pool's quote side
+// (majors, stables, many alts) so their reports stay accurate.
+export async function tokenMeta(tokenAddress) {
+  if (!tokenAddress) return null;
+  try {
+    const j = await getJson(`${GT_BASE}/networks/solana/tokens/${tokenAddress}`, keyHeaders());
+    const a = j.data?.attributes;
+    if (!a) return null;
+    return {
+      name: a.name ?? null,
+      symbol: a.symbol ?? null,
+      imageUrl: a.image_url ?? null,
+      coingeckoCoinId: a.coingecko_coin_id ?? null,
+      priceUsd: parseFloat(a.price_usd ?? "0"),
+      fdvUsd: a.fdv_usd != null ? parseFloat(a.fdv_usd) : null,
+      marketCapUsd: a.market_cap_usd != null ? parseFloat(a.market_cap_usd) : null,
+      reserveUsd: a.total_reserve_in_usd != null ? parseFloat(a.total_reserve_in_usd) : null,
+      volumeH24: parseFloat(a.volume_usd?.h24 ?? "0"),
+      topPoolAddress: (j.data.relationships?.top_pool?.data?.id ?? "").replace(/^solana_/, "") || null,
+    };
+  } catch { return null; }
 }
 
 // One pool by its address (CoinGecko onchain API). Used by Guardian mode
