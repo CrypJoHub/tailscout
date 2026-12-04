@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>try { document.documentElement.dataset.theme = localStorage.getItem('tailscout-theme') || 'light'; } catch (e) { document.documentElement.dataset.theme = 'light'; }</script>
-<title>TailScout — the long tail of Solana, explained</title>
+<title>TailScout, the long tail of Solana, explained</title>
 <link rel="icon" type="image/png" href="/favicon.png">
 <style>
   :root { --bg:#0b0e14; --card:#121722; --line:#232b3d; --txt:#e8ecf4; --mut:#8b96ad; --acc:#7ee787; --warn:#f0b35e; --bad:#f47067; --on-acc:#0b0e14; --shadow:0 14px 34px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.35); }
@@ -203,7 +203,7 @@
       <button id="themeBtn" type="button" title="Toggle day / night display">☾ Night</button>
     </div>
   </div>
-  <p class="sub">An AI agent that reads the long tail of Solana tokens — the thousands of small tokens the big screeners bury — scores each one, and explains it in plain English: what it is, why it's moving, and what could hurt you.</p>
+  <p class="sub">An AI agent that reads the long tail of Solana tokens, the thousands of small tokens the big screeners bury, scores each one, and explains it in plain English: what it is, why it's moving, and what could hurt you.</p>
   <div class="meta">
     <span id="updated">Loading live data…</span>
     <button id="allBtn" class="on">All tokens</button>
@@ -211,13 +211,13 @@
     <span>Data by CoinGecko API</span>
   </div>
   <form class="search" id="searchForm">
-    <input id="searchInput" type="text" spellcheck="false" autocomplete="off" placeholder="Paste any Solana contract address — get its score…">
+    <input id="searchInput" type="text" spellcheck="false" autocomplete="off" placeholder="Paste any Solana contract address, get its score…">
     <button id="searchBtn" type="submit">Scout it</button>
   </form>
   <div class="search-err" id="searchErr" hidden></div>
   <div class="alerts-panel" id="alertsPanel" hidden>
     <div class="alerts-box">
-      <h2>🔔 Market alerts — latent heat</h2>
+      <h2>🔔 Market alerts, latent heat</h2>
       <p class="hint">Tokens heating up before they trend: an outsized share of their last hour's volume landed in the last 30 minutes, on real liquidity, before the price runs. Checked every minute. Tap an alert to see the token's full details.</p>
       <button id="notifyBtn" type="button">Enable browser notifications</button>
       <div id="alertsList"><div class="empty" style="padding:16px 0">Scanning for latent heat…</div></div>
@@ -229,7 +229,7 @@
   <div id="result"></div>
 </main>
 <main id="feed"><div class="empty">Scouting the long tail…</div></main>
-<footer>Scores are computed from live CoinGecko data (liquidity, volume, price action, pool age). Every score shows its working — open "Why this score?" on any card. Red flags are never hidden. Not financial advice.</footer>
+<footer>Scores are computed from live CoinGecko data (liquidity, volume, price action, pool age). Every score shows its working, open "Why this score?" on any card. Red flags are never hidden. Not financial advice.</footer>
 <script>
   const feedEl = document.getElementById('feed');
   const watchKey = 'tailscout-watchlist';
@@ -292,7 +292,7 @@
   function render() {
     const watch = getWatch(); setWatch(watch);
     const list = showWatchOnly ? tokens.filter(t => watch.has(t.poolAddress)) : tokens;
-    if (!list.length) { feedEl.innerHTML = '<div class="empty">' + (showWatchOnly ? 'Nothing on your watchlist yet — tap ☆ Watch on any token.' : 'No tokens passed the liquidity floor right now.') + '</div>'; return; }
+    if (!list.length) { feedEl.innerHTML = '<div class="empty">' + (showWatchOnly ? 'Nothing on your watchlist yet, tap ☆ Watch on any token.' : 'No tokens passed the liquidity floor right now.') + '</div>'; return; }
     feedEl.innerHTML = list.map((t, i) => cardHtml({ ...t, rank: i + 1 }, watch)).join('');
     bindWatch(feedEl); bindCharts(feedEl);
   }
@@ -322,7 +322,7 @@
     }
     return d;
   }
-  
+
   function chartSvg(d, pool) {
     const W = 700, H = 216, PH = 158, X0 = 64, X1 = 694, pts = d.points;
     const lo = Math.min(...pts.map(p => p.low)), hi = Math.max(...pts.map(p => p.high));
@@ -450,7 +450,7 @@
     try {
       const r = await fetch('/api/feed'); const j = await r.json();
       tokens = j.tokens || [];
-      document.getElementById('updated').textContent = 'Top ' + tokens.length + ' trending memes · ranked by the last 30m–2h of activity · Updated ' + new Date(j.updatedAt).toLocaleTimeString();
+      document.getElementById('updated').textContent = 'Top ' + tokens.length + ' trending memes · ranked by the last 30m, 2h of activity · Updated ' + new Date(j.updatedAt).toLocaleTimeString();
       render();
     } catch (e) {
       feedEl.innerHTML = '<div class="empty">Could not load live data. Try refresh.</div>';
@@ -486,7 +486,7 @@
     alertsBadge.hidden = unseen === 0;
     alertsBadge.textContent = unseen;
     if (!currentAlerts.length) {
-      alertsList.innerHTML = '<div class="empty" style="padding:16px 0">No latent heat right now — the market is quiet. Alerts appear here the moment a token starts surging.</div>';
+      alertsList.innerHTML = '<div class="empty" style="padding:16px 0">No latent heat right now, the market is quiet. Alerts appear here the moment a token starts surging.</div>';
       return;
     }
     alertsList.innerHTML = currentAlerts.map(a => `
