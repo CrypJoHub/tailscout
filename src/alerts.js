@@ -3,7 +3,7 @@
 // last hour's volume landed in the last 30 minutes (acceleration), the
 // volume is real money (not dust), liquidity can support entries, and the
 // price has not already gone parabolic (latent, not topped).
-import { trendingSolanaPools, newSolanaPools, normalisePool, tokensMulti } from "./coingecko.js";
+import { trendingSolanaPools, newSolanaPools, normalisePool, tokensMulti, solanaMarket } from "./coingecko.js";
 import { scoreToken } from "./score.js";
 
 const NOT_MEMES = new Set([
@@ -30,9 +30,45 @@ export function latentHeat(t) {
   return { surge, strength, reason };
 }
 
+const priceFmt = (n) => n == null ? "—" : "$" + (n >= 100 ? n.toFixed(2) : n.toPrecision(3));
+const signed = (n) => n == null ? "—" : (n >= 0 ? "+" : "") + n.toFixed(1) + "%";
+
+// SOL price action: when Solana itself moves hard in any window, the
+// whole meme market usually follows, so it belongs in the alerts feed
+// next to the latent heat tokens. The id is hour bucketed, so a move
+// notifies at most once an hour instead of on every poll.
+export async function solanaAlert() {
+  const m = await solanaMarket();
+  if (!m || m.change1h == null) return null;
+  const windows = [
+    { label: "in the last hour", v: m.change1h, min: 2 },
+    { label: "in the last 24 hours", v: m.change24h, min: 5 },
+    { label: "in the last 7 days", v: m.change7d, min: 10 },
+  ].filter((w) => w.v != null && Math.abs(w.v) >= w.min);
+  if (!windows.length) return null;
+  const w = windows[0];
+  const reason =
+    `SOL is ${w.v >= 0 ? "up" : "down"} ${signed(w.v)} ${w.label} at ${priceFmt(m.price)}, ` +
+    `${signed(m.change24h)} in 24h on ${money(m.volume24 ?? 0)} volume. When SOL moves like this, ` +
+    `Solana tokens usually follow, worth a look at the feed.`;
+  return {
+    id: "sol-" + Math.floor(Date.now() / 3600000),
+    kind: "sol",
+    symbol: "SOL", name: "Solana",
+    poolAddress: null, tokenAddress: "So11111111111111111111111111111111111111112",
+    priceUsd: m.price, change1h: m.change1h, change24: m.change24h,
+    volumeH1: null, volumeM30: null, liquidityUsd: null,
+    surgePct: null, strength: Infinity,
+    score: null, reason,
+    poolUrl: "https://www.coingecko.com/en/coins/solana",
+    detectedAt: new Date().toISOString(),
+    imageUrl: null,
+  };
+}
+
 export async function buildAlerts() {
-  const [t1, t2, fresh] = await Promise.all([
-    trendingSolanaPools(1), trendingSolanaPools(2), newSolanaPools(1),
+  const [t1, t2, fresh, sol] = await Promise.all([
+    trendingSolanaPools(1), trendingSolanaPools(2), newSolanaPools(1), solanaAlert(),
   ]);
   const seen = new Set();
   const seenTokens = new Set();
@@ -63,7 +99,8 @@ export async function buildAlerts() {
   }
   alerts.sort((a, b) => b.strength - a.strength);
   const top = alerts.slice(0, 8);
-  const media = await tokensMulti(top.map((a) => a.tokenAddress));
+  const media = await tokensMulti([...top.map((a) => a.tokenAddress), ...(sol ? [sol.tokenAddress] : [])]);
   for (const a of top) a.imageUrl = media.get(a.tokenAddress)?.imageUrl ?? null;
-  return top;
+  if (sol) sol.imageUrl = media.get(sol.tokenAddress)?.imageUrl ?? null;
+  return sol ? [sol, ...top] : top;
 }
