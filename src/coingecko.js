@@ -166,6 +166,14 @@ export async function tokenPools(tokenAddress) {
   return j.data ?? [];
 }
 
+// One pool by its address (CoinGecko onchain API). Used by Guardian mode
+// to recheck a specific watched pool. Returns the raw pool object or null.
+export async function poolByAddress(poolAddress) {
+  if (!poolAddress) return null;
+  const j = await getJson(`${GT_BASE}/networks/solana/pools/${poolAddress}`, keyHeaders());
+  return j.data ?? null;
+}
+
 // OHLCV candles for one pool (CoinGecko onchain API). Returns the raw
 // list, newest first: [timestamp, open, high, low, close, volumeUsd].
 export async function poolOhlcv(poolAddress, timeframe, aggregate, limit) {
