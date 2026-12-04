@@ -33,11 +33,16 @@ export function explainToken(t, lang = "en") {
   // Sentence 2 — why it's moving / what the trading looks like right now.
   const chg = t.change.h24 ?? 0;
   const direction = chg > 3 ? tr(lang, "dir_up", { pct: chg.toFixed(1) }) : chg < -3 ? tr(lang, "dir_down", { pct: Math.abs(chg).toFixed(1) }) : tr(lang, "dir_flat");
-  const flow = t.buySellRatio >= 0.8 && t.buySellRatio <= 1.6
+  // A null ratio means the buy/sell split is genuinely unknown (a token
+  // reported from its own CoinGecko data, not a pool's) — never claim
+  // sellers are exiting on no evidence; use the neutral clause.
+  const flow = t.buySellRatio == null
     ? tr(lang, "flow_bal")
-    : t.buySellRatio > 1.6
-      ? tr(lang, "flow_buy")
-      : tr(lang, "flow_sell");
+    : t.buySellRatio >= 0.8 && t.buySellRatio <= 1.6
+      ? tr(lang, "flow_bal")
+      : t.buySellRatio > 1.6
+        ? tr(lang, "flow_buy")
+        : tr(lang, "flow_sell");
   const s2 = tr(lang, "expl_s2", { dir: direction, vol: money(t.volume.h24, lang), flow });
 
   // Sentence 3 — the biggest risk, or the strongest point if no flags.
