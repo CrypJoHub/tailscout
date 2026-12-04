@@ -33,15 +33,31 @@ export async function lookupToken(address, lang = "en") {
   // Three pages of pools: quote-heavy tokens (majors, stables, alts) can
   // have their own base pools beyond page 1, and page 1 alone is also
   // where the false reports came from. A failed page is just an empty
-  // page — existence is decided by the token-level check below.
-  const pages = await Promise.all(
-    [1, 2, 3].map((p) => tokenPools(addr, p).catch(() => []))
-  );
+  // page — existence is decided by the token-level check below. The
+  // token-level data is fetched alongside: it carries CoinGecko's
+  // aggregated price and FDV for the token (the coingecko.com figures).
+  const [pages, meta] = await Promise.all([
+    Promise.all([1, 2, 3].map((p) => tokenPools(addr, p).catch(() => []))),
+    tokenMeta(addr),
+  ]);
   const normalised = pages.flat().map(normalisePool).filter((t) => t.poolAddress);
   normalised.sort((a, b) => b.liquidityUsd - a.liquidityUsd);
   const basePools = normalised.filter((t) => t.tokenAddress === addr);
   if (basePools.length) {
+    // Rank by 24h volume, never by reserve alone: dead and spoof pools
+    // advertise the biggest reserves at stale prices on zero trades (a
+    // dead ZEUS pool quoted 129x CoinGecko's price). The most-traded
+    // pool is the token's real market.
+    basePools.sort((a, b) => (b.volume.h24 - a.volume.h24) || (b.liquidityUsd - a.liquidityUsd));
     const best = basePools[0];
+    // Price and FDV come from CoinGecko's token-level aggregation (the
+    // same figures coingecko.com shows), not one pool's possibly stale
+    // quote. Pool data still drives liquidity, volume, flow and age.
+    if (meta) {
+      if (meta.priceUsd) best.priceUsd = meta.priceUsd;
+      if (meta.fdvUsd != null) best.fdvUsd = meta.fdvUsd;
+      if (meta.marketCapUsd != null) best.marketCapUsd = meta.marketCapUsd;
+    }
     const scored = { ...best, ...scoreToken(best, lang) };
     const enriched = await enrichToken(scored, lang);
     if (!enriched.imageUrl) {
@@ -53,7 +69,6 @@ export async function lookupToken(address, lang = "en") {
   }
   // No pool trades this token as the base. Build the report from the
   // token's own CoinGecko data — accurate for memes and alts alike.
-  const meta = await tokenMeta(addr);
   if (!meta) {
     const err = new Error(tr(lang, "err_notfound"));
     err.code = "NOT_FOUND";
