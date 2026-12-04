@@ -10,15 +10,18 @@ import { buildFeed } from "./feed.js";
 import { buildAlerts } from "./alerts.js";
 import { lookupToken } from "./lookup.js";
 import { getPoolChart } from "./chart.js";
+import { normalizeLang } from "./i18n.js";
 
 const PORT = process.env.PORT || 4173;
-let cache = { at: 0, data: null };
+const feedCaches = new Map(); // lang -> { at, data }
 
-async function cachedFeed() {
-  if (cache.data && Date.now() - cache.at < 60_000) return cache.data;
-  const tokens = await buildFeed();
-  cache = { at: Date.now(), data: { updatedAt: new Date().toISOString(), tokens } };
-  return cache.data;
+async function cachedFeed(lang) {
+  const c = feedCaches.get(lang);
+  if (c && Date.now() - c.at < 60_000) return c.data;
+  const tokens = await buildFeed(lang);
+  const data = { updatedAt: new Date().toISOString(), tokens };
+  feedCaches.set(lang, { at: Date.now(), data });
+  return data;
 }
 
 const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
@@ -37,9 +40,11 @@ createServer(async (req, res) => {
         res.end(JSON.stringify({ error: e.message ?? String(e) }));
       }
     } else if (req.url.startsWith("/api/token")) {
-      const address = new URL(req.url, "http://localhost").searchParams.get("address") ?? "";
+      const u = new URL(req.url, "http://localhost");
+      const address = u.searchParams.get("address") ?? "";
+      const lang = normalizeLang(u.searchParams.get("lang"));
       try {
-        const token = await lookupToken(address);
+        const token = await lookupToken(address, lang);
         res.writeHead(200, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ token }));
       } catch (e) {
@@ -47,12 +52,14 @@ createServer(async (req, res) => {
         res.writeHead(code, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ error: e.message ?? String(e) }));
       }
-    } else if (req.url === "/api/alerts") {
-      const alerts = await buildAlerts();
+    } else if (req.url.startsWith("/api/alerts")) {
+      const lang = normalizeLang(new URL(req.url, "http://localhost").searchParams.get("lang"));
+      const alerts = await buildAlerts(lang);
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ alerts, updatedAt: new Date().toISOString() }));
-    } else if (req.url === "/api/feed") {
-      const data = await cachedFeed();
+    } else if (req.url.startsWith("/api/feed")) {
+      const lang = normalizeLang(new URL(req.url, "http://localhost").searchParams.get("lang"));
+      const data = await cachedFeed(lang);
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify(data));
     } else if (req.url === "/logo-day.png" || req.url === "/logo-night.png" || req.url === "/favicon.png") {
@@ -70,3 +77,4 @@ createServer(async (req, res) => {
     res.end(JSON.stringify({ error: String(e) }));
   }
 }).listen(PORT, () => console.log(`TailScout running at http://localhost:${PORT}`));
+
