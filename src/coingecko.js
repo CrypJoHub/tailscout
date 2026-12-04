@@ -109,6 +109,26 @@ export async function tokensMulti(addresses) {
   return out;
 }
 
+// SOL market snapshot from the main CoinGecko API (price + windowed
+// percentage changes). Uses the Pro host with the key, the public host
+// without one. Returns null on any failure.
+export async function solanaMarket() {
+  try {
+    const host = API_KEY ? CG_BASE : "https://api.coingecko.com/api/v3";
+    const j = await getJson(`${host}/coins/markets?vs_currency=usd&ids=solana&price_change_percentage=1h,24h,7d`, keyHeaders());
+    const m = Array.isArray(j) ? j[0] : null;
+    if (!m) return null;
+    return {
+      price: m.current_price ?? null,
+      change1h: m.price_change_percentage_1h_in_currency ?? null,
+      change24h: m.price_change_percentage_24h ?? null,
+      change7d: m.price_change_percentage_7d_in_currency ?? null,
+      volume24: m.total_volume ?? null,
+      marketCap: m.market_cap ?? null,
+    };
+  } catch { return null; }
+}
+
 // Token info via the CoinGecko onchain API (Pro key): name, image,
 // coingecko_coin_id, supply, and socials where available.
 export async function tokenInfo(tokenAddress) {
