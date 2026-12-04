@@ -20,10 +20,10 @@ const PORT = process.env.PORT || 4173;
 const feedCaches = new Map(); // lang -> { at, data }
 const guardianCaches = new Map(); // pools|lang -> { at, data }
 const freshCaches = new Map(); // lang -> { at, data }
-let tickerCache = null; // { at, data } — the ticker runs on its own 2-minute cycle
+let tickerCache = null; // { at, data } — the ticker runs on its own 1-minute cycle
 
 async function cachedTicker() {
-  if (tickerCache && Date.now() - tickerCache.at < 120_000) return tickerCache.data;
+  if (tickerCache && Date.now() - tickerCache.at < 60_000) return tickerCache.data;
   const tokens = await buildTicker();
   const data = { updatedAt: new Date().toISOString(), tokens };
   tickerCache = { at: Date.now(), data };
