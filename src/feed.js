@@ -65,7 +65,7 @@ export async function buildFeed() {
     return true;
   });
   const top = ranked.slice(0, 25).map((t) => ({ ...t, ...scoreToken(t) }));
-  const enriched = await enrichTop(top, 10);
+  const enriched = await enrichTop(top, 10, { preserveOrder: true });
   // Every card gets the token's picture + real name (one batch call).
   const media = await tokensMulti(enriched.map((t) => t.tokenAddress));
   for (const t of enriched) {
