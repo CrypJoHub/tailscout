@@ -228,6 +228,23 @@
   .brand-actions { background:var(--card); border:1px solid var(--line); border-radius:999px; box-shadow:var(--shadow); padding:8px 10px; margin-left:auto; }
   .brand-actions button { box-shadow:none !important; }
   @media (max-width:560px) { .brand-actions { padding:6px 8px; } }
+  /* Trending ticker belt (Style 2): flat hairline strip, token photos, soft change pills */
+  .ticker { margin:16px auto 0; max-width:860px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); height:42px; display:flex; align-items:center; gap:10px; }
+  .ticker[hidden] { display:none; }
+  .ticker-label { flex:none; font-size:10px; font-weight:700; letter-spacing:.14em; color:var(--mut); padding-left:2px; }
+  .ticker-view { overflow:hidden; flex:1; display:flex; align-items:center; -webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent); mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent); }
+  .ticker-track { display:flex; white-space:nowrap; animation:tickmove 110s linear infinite; will-change:transform; }
+  .ticker-half { display:flex; }
+  .ticker:hover .ticker-track { animation-play-state:paused; }
+  @keyframes tickmove { from { transform:translateX(0); } to { transform:translateX(-50%); } }
+  .tk { display:inline-flex; align-items:center; gap:7px; padding:0 16px 0 0; margin-right:16px; font-size:12px; cursor:pointer; }
+  .tk img, .tk .tk-fb { width:20px; height:20px; border-radius:50%; flex:none; }
+  .tk .tk-fb { display:inline-flex; align-items:center; justify-content:center; background:var(--line); color:var(--mut); font-size:10px; font-weight:700; }
+  .tk .tk-s { font-weight:700; color:var(--txt); }
+  .tk .tk-p { color:var(--mut); }
+  .tk .tk-c { font-weight:700; font-size:11px; padding:2px 7px; border-radius:999px; }
+  .tk .up { color:var(--acc); background:color-mix(in srgb, var(--acc) 13%, transparent); }
+  .tk .dn { color:var(--bad); background:color-mix(in srgb, var(--bad) 13%, transparent); }
 </style>
 </head>
 <body>
@@ -313,6 +330,10 @@
       <div class="lang-list" id="langList"></div>
     </div>
   </div>
+</div>
+<div class="ticker" id="ticker" hidden>
+  <div class="ticker-label">TRENDING&nbsp;24H</div>
+  <div class="ticker-view"><div class="ticker-track" id="tickerTrack"></div></div>
 </div>
 <header>
     <p class="sub" id="subText">An AI agent that reads the long tail of Solana tokens, the thousands of small tokens the big screeners bury, scores each one, and explains it in plain English: what it is, why it's moving, and what could hurt you.</p>
@@ -783,6 +804,61 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
   };
   syncThemeBtn();
   load(); setInterval(() => { if (!viewFresh) load(); }, 120000);
+  // Trending ticker belt: every token on CoinGecko's trending list, scrolling.
+  // Its own data source (separate from the feed) and its own check cycle:
+  // every minute it looks for changes and streams them into the moving
+  // belt, new tokens join the end of the line, departed ones leave, and
+  // the belt itself never stops or resets.
+  const tickerEl = document.getElementById('ticker');
+  const tickerTrack = document.getElementById('tickerTrack');
+  const tkPrice = (p) => p >= 1 ? '$' + p.toFixed(2) : p >= 0.01 ? '$' + p.toFixed(4) : '$' + p.toPrecision(2);
+  let beltOrder = []; // tokenAddresses currently on the belt, in line order
+  function tickerItem(t) {
+    const up = t.change24 >= 0;
+    const img = t.imageUrl
+      ? `<img src="${esc(t.imageUrl)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=\\'tk-fb\\'>${esc((t.symbol || '?').slice(0, 1))}</span>'">`
+      : `<span class="tk-fb">${esc((t.symbol || '?').slice(0, 1))}</span>`;
+    return `<span class="tk" data-addr="${esc(t.tokenAddress)}">${img}<span class="tk-s">${esc(t.symbol)}</span><span class="tk-p">${tkPrice(t.priceUsd)}</span><span class="tk-c ${up ? 'up' : 'dn'}">${up ? '▲' : '▼'} ${Math.abs(t.change24).toFixed(1)}%</span></span>`;
+  }
+  function renderBelt(toks) {
+    const byAddr = new Map(toks.map((t) => [t.tokenAddress, t]));
+    const half = beltOrder.map((a) => tickerItem(byAddr.get(a))).join('');
+    tickerTrack.innerHTML = `<div class="ticker-half">${half}</div><div class="ticker-half">${half}</div>`;
+  }
+  async function loadTicker() {
+    try {
+      const r = await fetch('/api/ticker');
+      const d = await r.json();
+      const toks = d.tokens || [];
+      if (!toks.length) return;
+      const fresh = new Map(toks.map((t) => [t.tokenAddress, t]));
+      const joined = toks.filter((t) => !beltOrder.includes(t.tokenAddress));
+      const kept = beltOrder.filter((a) => fresh.has(a));
+      const next = kept.concat(joined.map((t) => t.tokenAddress));
+      const membershipChanged = next.length !== beltOrder.length || next.some((a, i) => a !== beltOrder[i]);
+      beltOrder = next;
+      if (membershipChanged || !tickerTrack.children.length) {
+        renderBelt(toks);
+      } else {
+        // Same line-up: refresh prices and 24h moves in place, nothing moves.
+        for (const el of tickerTrack.querySelectorAll('.tk')) {
+          const t = fresh.get(el.dataset.addr);
+          if (!t) continue;
+          el.querySelector('.tk-p').textContent = tkPrice(t.priceUsd);
+          const c = el.querySelector('.tk-c');
+          const up = t.change24 >= 0;
+          c.className = 'tk-c ' + (up ? 'up' : 'dn');
+          c.textContent = `${up ? '▲' : '▼'} ${Math.abs(t.change24).toFixed(1)}%`;
+        }
+      }
+      tickerEl.hidden = false;
+    } catch (e) { /* belt is decorative; never break the page over it */ }
+  }
+  tickerTrack.addEventListener('click', (ev) => {
+    const el = ev.target.closest('.tk');
+    if (el && el.dataset.addr) scoutAddress(el.dataset.addr);
+  });
+  loadTicker(); setInterval(loadTicker, 60000);
   // Fresh launches move fast: while the Fresh tab is open, pull the
   // newest pools every minute so the list updates live, no page refresh.
     setInterval(() => { if (viewFresh) loadFresh(); }, 60000);
