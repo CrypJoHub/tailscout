@@ -220,6 +220,7 @@
   :root[data-theme="dark"] .card:has(.s-hi) .stats { background:#1c2b12; }
   :root[data-theme="dark"] .card:has(.s-mid) .stats { background:#2a2110; }
   :root[data-theme="dark"] .card:has(.s-lo) .stats { background:#2b1215; }
+  #alertsBtn { padding:8px 12px; }
 </style>
 </head>
 <body>
@@ -281,7 +282,7 @@
   <div class="brand">
       <div class="logo"><img class="logo-img logo-day" src="/logo-day.png" alt="TailScout"><img class="logo-img logo-night" src="/logo-night.png" alt="TailScout"></div>
       <div class="brand-actions">
-        <button id="alertsBtn" type="button">🔔 Alerts<span class="badge" id="alertsBadge" hidden>0</span></button>
+        <button id="alertsBtn" type="button" aria-label="Alerts"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span class="badge" id="alertsBadge" hidden>0</span></button>
         <button id="langBtn" type="button" title="Language" aria-label="Choose language">🌐 EN</button>
         <button id="themeBtn" type="button" title="Toggle day / night display" aria-label="Toggle day / night display">☾</button>
       </div>
@@ -976,7 +977,7 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
     const meta = TS_LANGS.find(l => l[0] === currentLang);
     langBtn.textContent = '🌐 ' + (meta ? meta[1] : 'EN');
     const alertsBtn = document.getElementById('alertsBtn');
-    if (alertsBtn && alertsBtn.childNodes[0]) alertsBtn.childNodes[0].textContent = '🔔 ' + L('alerts');
+    if (alertsBtn) alertsBtn.setAttribute('aria-label', L('alerts'));
     document.getElementById('langTitle').textContent = L('langTitle');
     document.getElementById('langHint').textContent = L('langHint');
     document.getElementById('alertsTitle').textContent = L('alertsTitle');
