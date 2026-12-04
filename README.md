@@ -64,7 +64,7 @@ All data shown in the product is attributed: "Data by CoinGecko API".
 
 ## Screenshots
 
-The live feed, the top 25 trending Solana memes, ranked by transaction heat over the last 30 minutes to 2 hours, each scored 0, 100 with a plain, English explanation:
+The live feed, CoinGecko's top 25 trending Solana tokens, ranked by trending heat over the last 30 minutes to 2 hours, each scored 0, 100 with a plain, English explanation:
 
 ![TailScout feed](docs/feed.png)
 
