@@ -7,8 +7,8 @@
 <title>TailScout, the long tail of Solana, explained</title>
 <link rel="icon" type="image/png" href="/favicon.png">
 <style>
-  :root { --bg:#0b0e14; --card:#121722; --line:#232b3d; --txt:#e8ecf4; --mut:#8b96ad; --acc:#7ee787; --warn:#f0b35e; --bad:#f47067; --on-acc:#0b0e14; --shadow:0 14px 34px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.35); }
-  :root[data-theme="light"] { --bg:#edf0f3; --card:#ffffff; --line:#e2e7ee; --txt:#131a26; --mut:#5d6b82; --acc:#178a43; --warn:#b97a1e; --bad:#d43a31; --on-acc:#ffffff; --shadow:0 14px 34px rgba(19,26,38,.10), 0 2px 8px rgba(19,26,38,.05); }
+  :root { --bg:#0a0a0c; --card:#131316; --line:#26262b; --txt:#e8e8ea; --mut:#9a9aa3; --acc:#34d399; --warn:#f0b35e; --bad:#f47067; --on-acc:#06251b; --shadow:0 10px 26px rgba(0,0,0,.45); }
+  :root[data-theme="light"] { --bg:#f7f9fb; --card:#ffffff; --line:#dfe5ec; --txt:#212d3b; --mut:#5f7186; --acc:#58a700; --warn:#b97a1e; --bad:#d43a31; --on-acc:#ffffff; --shadow:0 1px 2px rgba(33,45,59,.05), 0 4px 14px rgba(33,45,59,.05); }
   * { box-sizing:border-box; }
   [hidden] { display:none !important; }
   body { margin:0; background:var(--bg); color:var(--txt); font:15px/1.55 ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, "Liberation Mono", monospace; display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; }
@@ -192,6 +192,34 @@
   :root[data-theme="dark"] .intro-word { color:#eaf2ee; text-shadow:1px 1px 0 #6b7684, 2px 2px 0 #525b68, 3px 3px 0 #3a424e, 4px 4px 0 #262c35, 7px 10px 14px rgba(0,0,0,.5); }
   .intro-tag { position:absolute; left:0; right:0; bottom:34px; text-align:center; color:var(--mut); font-size:13px; letter-spacing:.14em; text-transform:uppercase; }
   @media (max-width:560px) { .intro-lockup { transform:scale(.6); } }
+  /* Professional redesign: Gecko light + Pro Terminal dark, Sample J stat-strip colors */
+  :root[data-theme="light"] .card a { color:#1d6fd1; }
+  :root[data-theme="light"] .meta button.on { background:#212d3b; color:#ffffff; border-color:#212d3b; }
+  :root[data-theme="dark"] .meta button.on { background:#1d2b26; color:#34d399; }
+  .rank { padding:2px 8px; border-radius:999px; }
+  :root[data-theme="light"] .rank { background:#eef2f6; color:#384a61; }
+  :root[data-theme="dark"] .rank { background:#1d1d21; color:#9a9aa3; }
+  :root[data-theme="dark"] .card { border-radius:12px; padding:14px 16px; }
+  :root[data-theme="dark"] .brand { border-radius:14px; }
+  :root[data-theme="dark"] .ask { border-radius:12px; }
+  :root[data-theme="dark"] main { gap:10px; }
+  :root[data-theme="light"] .ask { background:#eef4fb; border-color:#c9dbf2; }
+  :root[data-theme="light"] .ask-title { color:#14467c; }
+  :root[data-theme="dark"] .ask { background:#101c2c; border-color:#22344d; }
+  :root[data-theme="dark"] .ask-title { color:#9cc2ee; }
+  :root[data-theme="dark"] .ask-ex { background:#16283f; border-color:#22344d; color:#c4daf5; }
+  :root[data-theme="light"] .ask .search button { background:#1d6fd1; color:#ffffff; }
+  :root[data-theme="dark"] .ask .search button { background:#2f7fe0; color:#ffffff; }
+  :root[data-theme="light"] #searchForm input { border:2px solid #58a700; }
+  :root[data-theme="dark"] #searchForm input { border:2px solid #74b816; }
+  :root[data-theme="dark"] #searchForm button { background:#74b816; color:#06251b; }
+  .card .stats { padding:8px 12px; border-radius:10px; }
+  :root[data-theme="light"] .card:has(.s-hi) .stats { background:#e5f4da; }
+  :root[data-theme="light"] .card:has(.s-mid) .stats { background:#fdf0d5; }
+  :root[data-theme="light"] .card:has(.s-lo) .stats { background:#fdecec; }
+  :root[data-theme="dark"] .card:has(.s-hi) .stats { background:#1c2b12; }
+  :root[data-theme="dark"] .card:has(.s-mid) .stats { background:#2a2110; }
+  :root[data-theme="dark"] .card:has(.s-lo) .stats { background:#2b1215; }
 </style>
 </head>
 <body>
