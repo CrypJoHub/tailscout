@@ -187,7 +187,7 @@ export async function tokenMeta(tokenAddress) {
       marketCapUsd: a.market_cap_usd != null ? parseFloat(a.market_cap_usd) : null,
       reserveUsd: a.total_reserve_in_usd != null ? parseFloat(a.total_reserve_in_usd) : null,
       volumeH24: parseFloat(a.volume_usd?.h24 ?? "0"),
-      topPoolAddress: (j.data.relationships?.top_pool?.data?.id ?? "").replace(/^solana_/, "") || null,
+      topPoolAddress: (j.data.relationships?.top_pools?.data?.[0]?.id ?? j.data.relationships?.top_pool?.data?.id ?? "").replace(/^solana_/, "") || null,
     };
   } catch { return null; }
 }
