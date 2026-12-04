@@ -29,7 +29,11 @@ export async function lookupToken(address, lang = "en") {
   }
   const normalised = pools.map(normalisePool).filter((t) => t.poolAddress);
   normalised.sort((a, b) => b.liquidityUsd - a.liquidityUsd);
-  const best = normalised[0];
+  // normalisePool reads the pool's BASE token. When the searched token is
+  // the quote instead (e.g. wrapped SOL in "XMR / SOL"), the deepest pool
+  // would describe the wrong token — so prefer the deepest pool where the
+  // searched token actually is the base, and only fall back if none exist.
+  const best = normalised.find((t) => t.tokenAddress === addr) ?? normalised[0];
   const scored = { ...best, ...scoreToken(best, lang) };
   const enriched = await enrichToken(scored, lang);
   if (!enriched.imageUrl) {
