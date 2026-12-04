@@ -23,42 +23,35 @@ export function toDisplay(t) {
   };
 }
 
-// The feed mirrors CoinGecko's own trending list exactly: the
-// trending_pools API returns Solana pools in CoinGecko's trending order,
-// and the feed keeps that order untouched — no re-ranking, no liquidity
-// floor, no symbol filtering. The only adjustment is one entry per token:
-// when a token has several trending pools, its highest-ranked pool (the
-// first one CoinGecko returns) is the one shown.
+// Membership is CoinGecko's, ranking is ours (Sethman's call, 2026-12-04):
+// the feed takes CoinGecko's top 25 trending Solana tokens exactly as the
+// trending_pools API returns them (one entry per token, its highest-ranked
+// pool), then ranks those 25 by trending heat, most trending first.
+export function trendHeat(t) {
+  return (t.txns?.m30 ?? 0) * 2 + (t.txns?.h1 ?? 0) + (t.volume?.m30 ?? 0) / 1000;
+}
+
 export async function buildFeed() {
   const pages = [await trendingSolanaPools(1), await trendingSolanaPools(2)];
-  const seen = new Set();
-  const candidates = [];
+  const seenPools = new Set();
+  const seenTokens = new Set();
+  const top25 = [];
   const collect = (pools) => {
     for (const p of pools) {
+      if (top25.length >= 25) return;
       const t = normalisePool(p);
-      if (!t.poolAddress || seen.has(t.poolAddress)) continue;
-      seen.add(t.poolAddress);
-      candidates.push(t);
+      if (!t.poolAddress || seenPools.has(t.poolAddress)) continue;
+      seenPools.add(t.poolAddress);
+      if (t.tokenAddress) {
+        if (seenTokens.has(t.tokenAddress)) continue;
+        seenTokens.add(t.tokenAddress);
+      }
+      top25.push(t);
     }
   };
   pages.forEach(collect);
-  const seenTokens = new Set();
-  const ranked = candidates.filter((t) => {
-    if (!t.tokenAddress) return true;
-    if (seenTokens.has(t.tokenAddress)) return false;
-    seenTokens.add(t.tokenAddress);
-    return true;
-  });
-  if (ranked.length < 25) {
-    collect(await trendingSolanaPools(3));
-    for (const t of candidates) {
-      if (ranked.length >= 25) break;
-      if (!t.tokenAddress) { ranked.push(t); continue; }
-      if (seenTokens.has(t.tokenAddress)) continue;
-      seenTokens.add(t.tokenAddress);
-      ranked.push(t);
-    }
-  }
+  if (top25.length < 25) collect(await trendingSolanaPools(3));
+  const ranked = [...top25].sort((a, b) => trendHeat(b) - trendHeat(a) || b.volume.h1 - a.volume.h1);
   const top = ranked.slice(0, 25).map((t) => ({ ...t, ...scoreToken(t) }));
   const enriched = await enrichTop(top, 10, { preserveOrder: true });
   // Every card gets the token's picture + real name (one batch call).
