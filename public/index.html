@@ -229,11 +229,11 @@
   .brand-actions button { box-shadow:none !important; }
   @media (max-width:560px) { .brand-actions { padding:6px 8px; } }
   /* Trending ticker belt (Style 2): flat hairline strip, token photos, soft change pills */
-  .ticker { margin:16px auto 0; max-width:860px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); height:42px; display:flex; align-items:center; gap:10px; }
+  .ticker { margin:16px auto 0; width:100%; min-width:0; max-width:860px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); height:42px; display:flex; align-items:center; gap:10px; }
   .ticker[hidden] { display:none; }
   .ticker-label { flex:none; font-size:10px; font-weight:700; letter-spacing:.14em; color:var(--mut); padding-left:2px; }
-  .ticker-view { overflow:hidden; flex:1; display:flex; align-items:center; -webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent); mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent); }
-  .ticker-track { display:flex; white-space:nowrap; animation:tickmove 110s linear infinite; will-change:transform; }
+  .ticker-view { overflow:hidden; flex:1; min-width:0; display:flex; align-items:center; -webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent); mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent); }
+  .ticker-track { display:flex; white-space:nowrap; animation:tickmove 600s linear infinite; will-change:transform; }
   .ticker-half { display:flex; }
   .ticker:hover .ticker-track { animation-play-state:paused; }
   @keyframes tickmove { from { transform:translateX(0); } to { transform:translateX(-50%); } }
@@ -245,6 +245,14 @@
   .tk .tk-c { font-weight:700; font-size:11px; padding:2px 7px; border-radius:999px; }
   .tk .up { color:var(--acc); background:color-mix(in srgb, var(--acc) 13%, transparent); }
   .tk .dn { color:var(--bad); background:color-mix(in srgb, var(--bad) 13%, transparent); }
+  @media (max-width:560px) {
+    .ticker { height:38px; margin-top:12px; gap:6px; }
+    .ticker-label { font-size:9px; letter-spacing:.1em; }
+    .tk { font-size:11px; gap:5px; padding-right:12px; margin-right:12px; }
+    .tk img, .tk .tk-fb { width:16px; height:16px; }
+    .tk .tk-c { font-size:10px; padding:1px 6px; }
+}
+@media (prefers-reduced-motion: reduce) { .ticker-track { animation:none; } }
 </style>
 </head>
 <body>
@@ -820,6 +828,13 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
       : `<span class="tk-fb">${esc((t.symbol || '?').slice(0, 1))}</span>`;
     return `<span class="tk" data-addr="${esc(t.tokenAddress)}">${img}<span class="tk-s">${esc(t.symbol)}</span><span class="tk-p">${tkPrice(t.priceUsd)}</span><span class="tk-c ${up ? 'up' : 'dn'}">${up ? '▲' : '▼'} ${Math.abs(t.change24).toFixed(1)}%</span></span>`;
   }
+  function sizeBelt() {
+    // Constant reading speed on every display: the wider the belt, the
+    // longer it takes to cross, about 45 pixels per second, so the pace
+    // never changes with the number of tokens trending.
+    const half = tickerTrack.querySelector('.ticker-half');
+    if (half && half.offsetWidth > 0) tickerTrack.style.animationDuration = Math.max(60, Math.round(half.offsetWidth / 45)) + 's';
+  }
   function renderBelt(toks) {
     const byAddr = new Map(toks.map((t) => [t.tokenAddress, t]));
     const half = beltOrder.map((a) => tickerItem(byAddr.get(a))).join('');
@@ -852,6 +867,7 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
         }
       }
       tickerEl.hidden = false;
+      sizeBelt(); // after unhiding, so the belt width can be measured
     } catch (e) { /* belt is decorative; never break the page over it */ }
   }
   tickerTrack.addEventListener('click', (ev) => {
