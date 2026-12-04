@@ -435,7 +435,7 @@
   const resultMain = document.getElementById('resultMain');
   const resultEl = document.getElementById('result');
   const searchErr = document.getElementById('searchErr');
-  document.getElementById('clearResult').onclick = () => { resultMain.hidden = true; resultEl.innerHTML = ''; searchErr.hidden = true; lastSearch = null; feedEl.hidden = false; };
+  document.getElementById('clearResult').onclick = () => { resultMain.hidden = true; resultEl.innerHTML = ''; searchErr.hidden = true; lastSearch = null; feedEl.hidden = false; document.getElementById('searchInput').value = ''; };
   // Scout an address and show it alone. The search bar is only for addresses
   // the user types themselves — callers like the alerts panel pass the address
   // directly and must never write it into the search input.
