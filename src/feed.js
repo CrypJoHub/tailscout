@@ -19,7 +19,8 @@ export function toDisplay(t, lang = "en") {
     buys24: t.buys24, sells24: t.sells24,
     createdAt: t.createdAt, score: t.score, reasons: t.reasons, flags: t.flags,
     verdict: verdict(t.score, lang), explanation: explainToken(t, lang),
-    poolUrl: `https://www.geckoterminal.com/solana/pools/${t.poolAddress}`,
+    quoteOnly: t.quoteOnly ?? false,
+    poolUrl: t.poolAddress ? `https://www.geckoterminal.com/solana/pools/${t.poolAddress}` : null,
   };
 }
 
