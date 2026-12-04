@@ -28,7 +28,7 @@ export function scoreToken(t) {
   else if (liq >= 5_000) liqPts = 6;
   score += liqPts;
   reasons.push(`Liquidity $${fmt(liq)} (${liqPts}/30)`);
-  if (liq < 20_000) flags.push("Thin liquidity — slippage will hurt and exits can vanish");
+  if (liq < 20_000) flags.push("Thin liquidity, slippage will hurt and exits can vanish");
 
   // --- Volume momentum (0-25)
   const v24 = t.volume.h24;
@@ -36,13 +36,13 @@ export function scoreToken(t) {
   let volPts = clamp(Math.round(turnover * 6), 0, 15);
   if (t.buySellRatio >= 0.8 && t.buySellRatio <= 1.6) {
     volPts += 10;
-    reasons.push(`Two-sided trading (buy/sell ${t.buySellRatio.toFixed(2)}) (+10)`);
+    reasons.push(`Two, sided trading (buy/sell ${t.buySellRatio.toFixed(2)}) (+10)`);
   } else if (t.buySellRatio > 2.5) {
     volPts += 2;
-    flags.push("Almost only buys in 24h — classic pump pattern, nobody is selling *yet*");
+    flags.push("Almost only buys in 24h, classic pump pattern, nobody is selling *yet*");
   } else if (t.buySellRatio < 0.5 && t.buys24 + t.sells24 > 50) {
     volPts += 2;
-    flags.push("Sellers dominating — distribution or a dying token");
+    flags.push("Sellers dominating, distribution or a dying token");
   } else {
     volPts += 5;
   }
@@ -53,13 +53,13 @@ export function scoreToken(t) {
   let stabPts = 10;
   const h24 = Math.abs(t.change.h24 ?? 0);
   const h1 = Math.abs(t.change.h1 ?? 0);
-  if (h24 > 300) { stabPts = 0; flags.push(`+${t.change.h24.toFixed(0)}% in 24h — parabolic moves retrace violently`); }
+  if (h24 > 300) { stabPts = 0; flags.push(`+${t.change.h24.toFixed(0)}% in 24h, parabolic moves retrace violently`); }
   else if (h24 > 120) stabPts = 4;
   else if (h24 > 60) stabPts = 7;
   else if (h24 >= 5) stabPts = 14;
   else if (h24 >= 1) stabPts = 17;
-  if (h1 > 50) { stabPts = Math.min(stabPts, 5); flags.push("Moving >50% in the last hour — you are the volatility now"); }
-  if ((t.change.h24 ?? 0) < -70) { stabPts = Math.min(stabPts, 3); flags.push("Down >70% in 24h — catching a falling knife"); }
+  if (h1 > 50) { stabPts = Math.min(stabPts, 5); flags.push("Moving >50% in the last hour, you are the volatility now"); }
+  if ((t.change.h24 ?? 0) < -70) { stabPts = Math.min(stabPts, 3); flags.push("Down >70% in 24h, catching a falling knife"); }
   score += stabPts;
   reasons.push(`24h move ${fmtPct(t.change.h24)}, 1h move ${fmtPct(t.change.h1)} (${stabPts}/20)`);
 
@@ -72,7 +72,7 @@ export function scoreToken(t) {
     else if (ageH >= 24 * 3) agePts = 10;
     else if (ageH >= 24) agePts = 7;
     else if (ageH >= 6) agePts = 4;
-    else { agePts = 1; flags.push(`Pool is ${ageH.toFixed(1)} hours old — most new Solana tokens die in day one`); }
+    else { agePts = 1; flags.push(`Pool is ${ageH.toFixed(1)} hours old, most new Solana tokens die in day one`); }
     reasons.push(`Pool age ${(ageH / 24).toFixed(1)} days (${agePts}/15)`);
   }
   score += agePts;
