@@ -1,10 +1,14 @@
 // Ask TailScout — plain language scouting. The user types what they want
 // in words ("safe tokens under $1M, not a pump"), a deterministic parser
-// turns it into criteria, and the trending 25 are filtered against them.
-// Every match carries the reason it matched, in the user's language, and
-// anything the parser did not recognise is simply ignored, never an
-// error. The parser is English keyword based; numbers and units are
-// language neutral, and the answers come back fully translated.
+// turns it into criteria, and the wider Solana meme ecosystem is filtered
+// against them: the top pools across Solana DEXs (pages 1 to 8 of
+// CoinGecko's top pools list), one entry per token, majors and stables
+// excluded, every candidate scored. Matches are ranked safest first
+// (score, then liquidity) and capped at 100; the UI pages them 20 at a
+// time. Every match carries the reason it matched, in the user's
+// language, and anything the parser did not recognise is simply ignored,
+// never an error. The parser is English keyword based; numbers and units
+// are language neutral, and the answers come back fully translated.
 //
 // Criteria and their rules:
 //   scoreMin     "over 70", "score > 60", "at least 75", "safe" (= 70)
@@ -25,11 +29,74 @@
 //   distributed  "well distributed", "no whales"
 //                                   top 10 holders at most 40%, and only
 //                                   tokens that HAVE holder data can match
-import { buildFeed } from "./feed.js";
+import { topSolanaPools, normalisePool, tokensMulti } from "./coingecko.js";
+import { scoreToken } from "./score.js";
+import { enrichTop } from "./enrich.js";
+import { toDisplay } from "./feed.js";
 import { tr } from "./i18n.js";
+
+// Majors, stables and wrapped majors are not memes — the same exclusion
+// list the alerts scan uses (src/alerts.js), so Ask searches the same
+// ecosystem the rest of the product reasons about.
+const NOT_MEMES = new Set([
+  "SOL", "WSOL", "USDC", "USDT", "PYUSD", "DAI", "USDH", "USDS", "USD1",
+  "ETH", "WETH", "BTC", "WBTC", "CBBTC", "MSOL", "JITOSOL", "STSOL", "BSOL", "ZEC",
+]);
 
 const money = (n) => n == null || !isFinite(n) ? "$0" : n >= 1e6 ? "$" + (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? "$" + (n / 1e3).toFixed(1) + "K" : "$" + n.toFixed(0);
 const signedPct = (n) => (n >= 0 ? "+" : "") + (n ?? 0).toFixed(1) + "%";
+const bySafest = (a, b) => (b.score - a.score) || ((b.liquidityUsd ?? 0) - (a.liquidityUsd ?? 0));
+
+// ---- Ecosystem scan set -------------------------------------------------
+// The candidate pool for Ask: CoinGecko's top Solana pools, pages 1 to 8
+// (about 160 pools), deduped to one entry per token (its deepest pool),
+// majors and stables removed, every token's name and picture batch filled.
+// The set is language neutral (scoring happens per request, in the
+// caller's language) and is cached in module memory for 120 seconds, so
+// a burst of asks costs one scan, not one scan per question.
+let scanList = null;
+let scanAt = 0;
+let scanBuilding = null;
+
+async function buildScanSet() {
+  const pages = await Promise.all(
+    [1, 2, 3, 4, 5, 6, 7, 8].map((p) => topSolanaPools(p).catch(() => []))
+  );
+  const byToken = new Map();
+  for (const p of pages.flat()) {
+    const t = normalisePool(p);
+    if (!t.poolAddress || !t.tokenAddress) continue;
+    if (NOT_MEMES.has((t.tokenSymbol ?? "").toUpperCase())) continue;
+    const prev = byToken.get(t.tokenAddress);
+    if (!prev || t.liquidityUsd > prev.liquidityUsd) byToken.set(t.tokenAddress, t);
+  }
+  const list = [...byToken.values()];
+  // Batch fill name + picture, 30 addresses per tokensMulti call.
+  const addresses = list.map((t) => t.tokenAddress);
+  const chunks = [];
+  for (let i = 0; i < addresses.length; i += 30) chunks.push(addresses.slice(i, i + 30));
+  const medias = await Promise.all(chunks.map((c) => tokensMulti(c)));
+  for (const media of medias) {
+    for (const t of list) {
+      const m = media.get(t.tokenAddress);
+      if (m) {
+        if (!t.imageUrl) t.imageUrl = m.imageUrl;
+        if (!t.tokenName) t.tokenName = m.name;
+      }
+    }
+  }
+  return list;
+}
+
+async function ecosystemScan() {
+  if (scanList && Date.now() - scanAt < 120_000) return scanList;
+  if (!scanBuilding) {
+    scanBuilding = buildScanSet()
+      .then((list) => { scanList = list; scanAt = Date.now(); scanBuilding = null; return list; })
+      .catch(() => { scanBuilding = null; return scanList ?? []; });
+  }
+  return scanBuilding;
+}
 
 function amountValue(num, suffix) {
   const v = parseFloat(String(num).replace(/,/g, ""));
@@ -129,26 +196,92 @@ const CHECKS = [
     (v, lang) => tr(lang, "ask_u_distributed")],
 ];
 
+// The checkers read the flat display fields (volume24, change24, ...).
+// Scan candidates are raw normalised pools with nested volume/change
+// objects, so give the checkers a flat view while the original token
+// object is what gets enriched, displayed and returned.
+const checkView = (t) => t.volume24 != null ? t : {
+  ...t,
+  volume24: t.volume?.h24 ?? 0,
+  change24: t.change?.h24 ?? 0,
+  change1h: t.change?.h1 ?? 0,
+};
+
+function filterMatches(list, active, criteria, lang) {
+  const out = [];
+  for (const t of list) {
+    const view = checkView(t);
+    const reasons = [];
+    let ok = true;
+    for (const [key, check] of active) {
+      const r = check(view, criteria[key], lang);
+      if (r == null) { ok = false; break; }
+      reasons.push(r);
+    }
+    if (ok) out.push({ ...t, matchReasons: reasons });
+  }
+  return out;
+}
+
 export async function askTokens(query, lang = "en", tokens = null) {
   const criteria = parseAskQuery(query);
   const active = CHECKS.filter(([key]) => criteria[key] != null && criteria[key] !== false);
   const understood = active.map(([key, , label]) => label(criteria[key], lang));
-  const list = tokens ?? await buildFeed(lang);
-  const matches = [];
-  if (active.length) {
-    for (const t of list) {
-      const reasons = [];
-      let ok = true;
-      for (const [key, check] of active) {
-        const r = check(t, criteria[key], lang);
-        if (r == null) { ok = false; break; }
-        reasons.push(r);
-      }
-      if (ok) matches.push({ ...t, matchReasons: reasons });
-    }
+
+  // Caller supplied list (tests, legacy callers): filter it as given,
+  // no scan, no enrichment — the tokens are already display shaped.
+  if (tokens != null) {
+    const matched = active.length ? filterMatches(tokens, active, criteria, lang) : [];
+    matched.sort(bySafest);
+    return {
+      query: String(query ?? ""), understood,
+      matches: matched.slice(0, 100), totalMatches: matched.length,
+      scanned: tokens.length, noCriteria: active.length === 0,
+    };
   }
+
+  const candidates = await ecosystemScan();
+  if (!active.length) {
+    return {
+      query: String(query ?? ""), understood, matches: [], totalMatches: 0,
+      scanned: candidates.length, noCriteria: true,
+    };
+  }
+
+  // Score the whole ecosystem in the caller's language, safest first.
+  let scored = candidates.map((t) => ({ ...t, ...scoreToken(t, lang) }));
+  scored.sort(bySafest);
+
+  // Holder data is the expensive part, so it is fetched in exactly one
+  // of two places: when the question asks about distribution, the top
+  // 30 candidates by score are enriched BEFORE filtering (only tokens
+  // with holder data can pass that check); otherwise the top 10 final
+  // matches are enriched after filtering, so their cards carry the
+  // holder line where it is cheap to get.
+  const wantsDistributed = criteria.distributed != null;
+  if (wantsDistributed) {
+    scored = await enrichTop(scored, 30, { preserveOrder: true, lang });
+  }
+
+  let matched = filterMatches(scored, active, criteria, lang);
+  if (!wantsDistributed && matched.length) {
+    matched.sort(bySafest);
+    const head = await enrichTop(matched.slice(0, 10), 10, { preserveOrder: true, lang });
+    // Enrichment can lower a score (holder concentration feeds back as
+    // an adjustment), so the enriched few are checked again with their
+    // final scores: a token the holder data exposed as risky drops out
+    // instead of being shown breaking its own match reasons, and the
+    // survivors' reasons are regenerated against the adjusted score.
+    matched = [...filterMatches(head, active, criteria, lang), ...matched.slice(10)];
+  }
+  matched.sort(bySafest);
+  const totalMatches = matched.length;
+  matched = matched.slice(0, 100);
+
   return {
-    query: String(query ?? ""), understood, matches,
-    scanned: list.length, noCriteria: active.length === 0,
+    query: String(query ?? ""), understood,
+    matches: matched.map((t) => ({ ...toDisplay(t, lang), matchReasons: t.matchReasons })),
+    totalMatches,
+    scanned: candidates.length, noCriteria: false,
   };
 }
