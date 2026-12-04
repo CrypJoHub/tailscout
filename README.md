@@ -9,6 +9,8 @@ plain English: what it is, why it's moving, and what could hurt you.
 Built for the **Long Tail** hackathon (CoinGecko API × Superteam), 1, 15 Dec 2026.
 Track: **AI Agents** (with Analytics as the data backbone).
 
+The platform is available in 25 languages, selectable from the 🌐 button in the top bar, covering the interface, the score explanations, the reasons and flags, and the market alerts.
+
 **Live demo: https://tailscout-tau.vercel.app**, deployed on Vercel (free tier) from this repo; the feed at `/api/feed` runs the same pipeline as the local server.
 
 ## Why this wins
