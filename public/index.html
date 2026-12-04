@@ -710,10 +710,10 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
     syncThemeBtn(); renderActive(); renderResult(); renderAsk();
   };
   syncThemeBtn();
-load(); setInterval() => { if (!viewFresh) load(); }, 120000);
+  load(); setInterval(() => { if (!viewFresh) load(); }, 120000);
   // Fresh launches move fast: while the Fresh tab is open, pull the
   // newest pools every minute so the list updates live, no page refresh.
-  setInterval() => { if (viewFresh) loadFresh(); }, 60000);
+    setInterval(() => { if (viewFresh) loadFresh(); }, 60000);
 
   // ---- Market alerts (latent heat): poll every 60s, badge the unseen,
   // optionally fire a browser Notification, tap an alert to scout it.
