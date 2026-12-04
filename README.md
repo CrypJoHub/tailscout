@@ -11,6 +11,12 @@ Track: **AI Agents** (with Analytics as the data backbone).
 
 The platform is available in 25 languages, selectable from the 🌐 button in the top bar, covering the interface, the score explanations, the reasons and flags, and the market alerts.
 
+**Guardian mode** watches the tokens you star. Star a token and TailScout remembers its score, its liquidity and its holder concentration, rechecks it every minute, and warns you in the alerts panel, with a browser notification if you allow it, when the score falls away, the liquidity starts draining, or the top holders pile in, the three moves that usually come before a rug.
+
+**Ask TailScout** takes plain words instead of filter sliders. Type what you want, safe tokens under $1M, high volume, not a pump, fresh tokens with deep liquidity, and it answers from the trending 25 with the criteria it understood printed as chips, plus a why it matched line on every card it returns.
+
+The **Fresh tab** lists the newest Solana pools from CoinGecko's new pools feed, newest first, each one scored on arrival with its age printed on the card, so a launch that is minutes old arrives with its young pool, thin liquidity and one sided trading flags already showing.
+
 **Live demo: https://tailscout-tau.vercel.app**, deployed on Vercel (free tier) from this repo; the feed at `/api/feed` runs the same pipeline as the local server.
 
 ## Why this wins
@@ -106,7 +112,7 @@ No dependencies to install, Node 18+ built, ins only.
 - [x] Days 10, 12: scoring v1.1, Analyst, key enrichment: token identity
       (real names, CoinGecko coin IDs) + holder concentration from top, holder
       data (LP wallet excluded), feeding score adjustments with printed reasons
-- [ ] Watchlist re, checks + score, change alerts
+- [x] Watchlist re, checks + score, change alerts, shipped as Guardian mode, plus Ask TailScout plain language scouting and the Fresh launches tab
 - [ ] Days 13, 14: demo video (scripted like a story, not a feature tour) + submission
 
 ## Rules of the build
