@@ -1,11 +1,12 @@
 // Vercel serverless function — GET /api/token?address=<solana mint>
 // Scores and explains a single token by contract address (search bar).
 import { lookupToken } from "../src/lookup.js";
+import { normalizeLang } from "../src/i18n.js";
 
 export default async function handler(req, res) {
   try {
     const address = req.query?.address ?? "";
-    const token = await lookupToken(address);
+    const token = await lookupToken(address, normalizeLang(req.query?.lang));
     res.setHeader("Cache-Control", "s-maxage=30, stale-while-revalidate=60");
     res.status(200).json({ token });
   } catch (e) {
