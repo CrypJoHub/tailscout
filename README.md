@@ -35,6 +35,7 @@ The **Fresh tab** lists the newest Solana pools from CoinGecko's new pools feed,
   liquidity health (30) + volume momentum (25) + stability (20)
   + age/survival (15) + long, tail size fit (10), plus explicit red flags
   (thin liquidity, buy, only pump pattern, parabolic move, hours, old pool…).
+
 - `src/scout.js`, CLI: merges trending + new pools, filters dust
   (default min liquidity $10K), scores, prints ranked cards.
 
@@ -59,7 +60,7 @@ TailScout's data backbone is CoinGecko:
   coin, level metadata enrichment, descriptions, categories, market rank, 
   for tokens that also exist as listed coins.
 
-All data shown in the product is attributed: "Data by CoinGecko API".
+All data shown in the product is attributed in the footer, "Powered by CoinGecko", with the CoinGecko logo linking to coingecko.com.
 
 ## How Solana is used
 
