@@ -2,7 +2,16 @@
 // Given a Solana token mint address, find its deepest pool, score it,
 // enrich it (identity + holder concentration) and explain it, in exactly
 // the display shape the feed uses, so the UI renders it identically.
-import { tokenPools, normalisePool, tokensMulti } from "./coingecko.js";
+//
+// Accuracy rule (Sethman's fix, 2026-12-04): a report must describe the
+// token that was searched, never a different one. Tokens that trade only
+// as a pool's QUOTE side (USDC, USDT, wrapped SOL, many alts) have no
+// pool where they are the base token in the first pages — the old code
+// fell back to the deepest pool and reported that pool's BASE token
+// (searching USDC returned a GRAM report). Those tokens are now reported
+// from their own CoinGecko token-level data instead, and a token
+// GeckoTerminal does not know at all returns a clean not-found.
+import { tokenPools, tokenMeta, normalisePool, tokensMulti } from "./coingecko.js";
 import { scoreToken } from "./score.js";
 import { enrichToken } from "./enrich.js";
 import { toDisplay } from "./feed.js";
@@ -21,25 +30,63 @@ export async function lookupToken(address, lang = "en") {
     err.code = "BAD_ADDRESS";
     throw err;
   }
-  const pools = await tokenPools(addr);
-  if (!pools.length) {
+  // Three pages of pools: quote-heavy tokens (majors, stables, alts) can
+  // have their own base pools beyond page 1, and page 1 alone is also
+  // where the false reports came from. A failed page is just an empty
+  // page — existence is decided by the token-level check below.
+  const pages = await Promise.all(
+    [1, 2, 3].map((p) => tokenPools(addr, p).catch(() => []))
+  );
+  const normalised = pages.flat().map(normalisePool).filter((t) => t.poolAddress);
+  normalised.sort((a, b) => b.liquidityUsd - a.liquidityUsd);
+  const basePools = normalised.filter((t) => t.tokenAddress === addr);
+  if (basePools.length) {
+    const best = basePools[0];
+    const scored = { ...best, ...scoreToken(best, lang) };
+    const enriched = await enrichToken(scored, lang);
+    if (!enriched.imageUrl) {
+      const media = await tokensMulti([addr]);
+      const m = media.get(addr);
+      if (m) { enriched.imageUrl = m.imageUrl; if (!enriched.tokenName) enriched.tokenName = m.name; }
+    }
+    return toDisplay(enriched, lang);
+  }
+  // No pool trades this token as the base. Build the report from the
+  // token's own CoinGecko data — accurate for memes and alts alike.
+  const meta = await tokenMeta(addr);
+  if (!meta) {
     const err = new Error(tr(lang, "err_notfound"));
     err.code = "NOT_FOUND";
     throw err;
   }
-  const normalised = pools.map(normalisePool).filter((t) => t.poolAddress);
-  normalised.sort((a, b) => b.liquidityUsd - a.liquidityUsd);
-  // normalisePool reads the pool's BASE token. When the searched token is
-  // the quote instead (e.g. wrapped SOL in "XMR / SOL"), the deepest pool
-  // would describe the wrong token — so prefer the deepest pool where the
-  // searched token actually is the base, and only fall back if none exist.
-  const best = normalised.find((t) => t.tokenAddress === addr) ?? normalised[0];
-  const scored = { ...best, ...scoreToken(best, lang) };
+  const deepest = normalised[0] ?? null;
+  // Pool choice for a quote-side token: GeckoTerminal's own top pool for
+  // the token, never the deepest-by-reserve pool — spoof pools advertise
+  // billions in fake reserves (a "MONERO / USDC" pool claims $8B) and
+  // would poison both the link and the liquidity figure. Liquidity is
+  // the token's own total reserve across its pools for the same reason.
+  const poolAddress = meta.topPoolAddress ?? deepest?.poolAddress ?? null;
+  const t = {
+    tokenAddress: addr,
+    poolAddress,
+    name: deepest && deepest.poolAddress === poolAddress ? deepest.name : (meta.symbol ?? "?"),
+    tokenSymbol: meta.symbol ?? "?",
+    createdAt: null, // the token's own age is not claimed from a pool's
+    priceUsd: meta.priceUsd,
+    fdvUsd: meta.fdvUsd,
+    marketCapUsd: meta.marketCapUsd,
+    liquidityUsd: meta.reserveUsd ?? deepest?.liquidityUsd ?? 0,
+    volume: { m5: 0, m30: 0, h1: 0, h6: 0, h24: meta.volumeH24 },
+    txns: { m30: 0, h1: 0 },
+    change: { m5: 0, m30: 0, h1: 0, h6: 0, h24: 0 },
+    buys24: 0,
+    sells24: 0,
+    buySellRatio: null, // pool flow describes the base token, not this one
+    quoteOnly: true, // the UI hides the pool chart for these (it would chart the base token)
+  };
+  const scored = { ...t, ...scoreToken(t, lang) };
   const enriched = await enrichToken(scored, lang);
-  if (!enriched.imageUrl) {
-    const media = await tokensMulti([addr]);
-    const m = media.get(addr);
-    if (m) { enriched.imageUrl = m.imageUrl; if (!enriched.tokenName) enriched.tokenName = m.name; }
-  }
+  if (!enriched.imageUrl && meta.imageUrl) enriched.imageUrl = meta.imageUrl;
+  if (!enriched.tokenName && meta.name) enriched.tokenName = meta.name;
   return toDisplay(enriched, lang);
 }
