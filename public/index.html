@@ -11,7 +11,7 @@
   :root[data-theme="light"] { --bg:#edf0f3; --card:#ffffff; --line:#e2e7ee; --txt:#131a26; --mut:#5d6b82; --acc:#178a43; --warn:#b97a1e; --bad:#d43a31; --on-acc:#ffffff; --shadow:0 14px 34px rgba(19,26,38,.10), 0 2px 8px rgba(19,26,38,.05); }
   * { box-sizing:border-box; }
   [hidden] { display:none !important; }
-  body { margin:0; background:var(--bg); color:var(--txt); font:15px/1.55 ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, "Liberation Mono", monospace; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:15px/1.55 ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, "Liberation Mono", monospace; display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; }
   button, input { font:inherit; }
   header { padding:0 20px 8px; max-width:860px; margin:0 auto; position:relative; }
   .topbar { position:sticky; top:12px; z-index:45; max-width:860px; margin:28px auto 0; padding:0 20px; }
@@ -149,7 +149,7 @@
   .alert-item .a-reason { color:var(--mut); font-size:13px; margin-top:3px; }
   #notifyBtn { background:none; border:1px solid var(--line); color:var(--txt); border-radius:8px; padding:5px 12px; cursor:pointer; font-size:12.5px; margin-bottom:10px; }
   #notifyBtn.on { border-color:var(--acc); color:var(--acc); }
-  footer { max-width:860px; margin:0 auto; padding:0 20px 30px; color:var(--mut); font-size:13px; display:flex; align-items:center; justify-content:center; gap:8px; }
+  footer { max-width:860px; width:100%; margin:auto auto 0; padding:0 20px 30px; color:var(--mut); font-size:13px; display:flex; align-items:center; justify-content:center; gap:8px; }
   .cg-logo { width:24px; height:24px; display:block; }
   .empty { color:var(--mut); text-align:center; padding:40px 0; }
   /* Floating bubble buttons: full pills, soft shadow, gentle lift on hover */
