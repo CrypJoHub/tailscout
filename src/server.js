@@ -8,12 +8,36 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { buildFeed } from "./feed.js";
 import { buildAlerts } from "./alerts.js";
+import { checkWatched } from "./guardian.js";
+import { askTokens } from "./ask.js";
+import { buildFresh } from "./fresh.js";
 import { lookupToken } from "./lookup.js";
 import { getPoolChart } from "./chart.js";
 import { normalizeLang } from "./i18n.js";
 
 const PORT = process.env.PORT || 4173;
 const feedCaches = new Map(); // lang -> { at, data }
+const guardianCaches = new Map(); // pools|lang -> { at, data }
+const freshCaches = new Map(); // lang -> { at, data }
+
+async function cachedFresh(lang) {
+  const c = freshCaches.get(lang);
+  if (c && Date.now() - c.at < 60_000) return c.data;
+  const tokens = await buildFresh(lang);
+  const data = { updatedAt: new Date().toISOString(), tokens };
+  freshCaches.set(lang, { at: Date.now(), data });
+  return data;
+}
+
+async function cachedGuardian(pools, lang) {
+  const key = [...pools].sort().join(",") + "|" + lang;
+  const c = guardianCaches.get(key);
+  if (c && Date.now() - c.at < 60_000) return c.data;
+  const tokens = await checkWatched(pools, lang);
+  const data = { updatedAt: new Date().toISOString(), tokens };
+  guardianCaches.set(key, { at: Date.now(), data });
+  return data;
+}
 
 async function cachedFeed(lang) {
   const c = feedCaches.get(lang);
@@ -52,6 +76,25 @@ createServer(async (req, res) => {
         res.writeHead(code, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ error: e.message ?? String(e) }));
       }
+    } else if (req.url.startsWith("/api/fresh")) {
+      const lang = normalizeLang(new URL(req.url, "http://localhost").searchParams.get("lang"));
+      const data = await cachedFresh(lang);
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(data));
+    } else if (req.url.startsWith("/api/ask")) {
+      const u = new URL(req.url, "http://localhost");
+      const lang = normalizeLang(u.searchParams.get("lang"));
+      const feed = await cachedFeed(lang); // scan the same cached trending 25
+      const result = await askTokens(u.searchParams.get("q") ?? "", lang, feed.tokens);
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(result));
+    } else if (req.url.startsWith("/api/guardian")) {
+      const u = new URL(req.url, "http://localhost");
+      const lang = normalizeLang(u.searchParams.get("lang"));
+      const pools = (u.searchParams.get("pools") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+      const data = await cachedGuardian(pools, lang);
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(data));
     } else if (req.url.startsWith("/api/alerts")) {
       const lang = normalizeLang(new URL(req.url, "http://localhost").searchParams.get("lang"));
       const alerts = await buildAlerts(lang);
@@ -77,4 +120,3 @@ createServer(async (req, res) => {
     res.end(JSON.stringify({ error: String(e) }));
   }
 }).listen(PORT, () => console.log(`TailScout running at http://localhost:${PORT}`));
-
