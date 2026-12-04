@@ -575,6 +575,7 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
   }
 
   function chartHtml(t) {
+    if (t.quoteOnly) return ''; // pool chart would show the pair's base token, not this one
     const st = chartState[t.poolAddress];
     const tfs = ['1h', '6h', '24h', '7d'].map(r => `<button data-tf="${r}" data-pool="${t.poolAddress}" class="${st && st.range === r ? 'on' + (st.data && st.data.changePct < 0 ? ' neg' : '') : ''}">${r.toUpperCase()}</button>`).join('');
     let body;
