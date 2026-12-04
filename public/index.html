@@ -207,7 +207,7 @@
       <div class="logo"><img class="logo-img logo-day" src="/logo-day.png" alt="TailScout"><img class="logo-img logo-night" src="/logo-night.png" alt="TailScout"></div>
       <div class="brand-actions">
         <button id="alertsBtn" type="button">🔔 Alerts<span class="badge" id="alertsBadge" hidden>0</span></button>
-        <button id="themeBtn" type="button" title="Toggle day / night display">☾ Night</button>
+        <button id="themeBtn" type="button" title="Toggle day / night display" aria-label="Toggle day / night display">☾</button>
       </div>
     </div>
   <div class="alerts-panel" id="alertsPanel" hidden>
@@ -473,7 +473,7 @@
   document.getElementById('allBtn').onclick = (e) => { showWatchOnly = false; e.target.classList.add('on'); document.getElementById('watchBtn').classList.remove('on'); render(); };
   document.getElementById('watchBtn').onclick = (e) => { showWatchOnly = true; e.target.classList.add('on'); document.getElementById('allBtn').classList.remove('on'); render(); };
   const themeBtn = document.getElementById('themeBtn');
-  function syncThemeBtn() { const dark = document.documentElement.dataset.theme !== 'light'; themeBtn.textContent = dark ? '☀ Day' : '☾ Night'; themeBtn.classList.toggle('on', !dark); }
+  function syncThemeBtn() { const dark = document.documentElement.dataset.theme !== 'light'; themeBtn.textContent = dark ? '☀' : '☾'; themeBtn.classList.toggle('on', !dark); }
   themeBtn.onclick = () => {
     const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
     document.documentElement.dataset.theme = next;
