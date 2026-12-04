@@ -11,9 +11,11 @@
 // Red flags are reported separately — a token can score well and still carry
 // a flag, and the UI must never hide that.
 
+import { tr } from "./i18n.js";
+
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-export function scoreToken(t) {
+export function scoreToken(t, lang = "en") {
   const reasons = [];
   const flags = [];
   let score = 0;
@@ -27,8 +29,8 @@ export function scoreToken(t) {
   else if (liq >= 20_000) liqPts = 12;
   else if (liq >= 5_000) liqPts = 6;
   score += liqPts;
-  reasons.push(`Liquidity $${fmt(liq)} (${liqPts}/30)`);
-  if (liq < 20_000) flags.push("Thin liquidity, slippage will hurt and exits can vanish");
+  reasons.push(tr(lang, "liq_reason", { amt: fmt(liq), pts: liqPts }));
+  if (liq < 20_000) flags.push(tr(lang, "thin_flag"));
 
   // --- Volume momentum (0-25)
   const v24 = t.volume.h24;
@@ -36,32 +38,32 @@ export function scoreToken(t) {
   let volPts = clamp(Math.round(turnover * 6), 0, 15);
   if (t.buySellRatio >= 0.8 && t.buySellRatio <= 1.6) {
     volPts += 10;
-    reasons.push(`Two, sided trading (buy/sell ${t.buySellRatio.toFixed(2)}) (+10)`);
+    reasons.push(tr(lang, "two_sided", { ratio: t.buySellRatio.toFixed(2) }));
   } else if (t.buySellRatio > 2.5) {
     volPts += 2;
-    flags.push("Almost only buys in 24h, classic pump pattern, nobody is selling *yet*");
+    flags.push(tr(lang, "pump_flag"));
   } else if (t.buySellRatio < 0.5 && t.buys24 + t.sells24 > 50) {
     volPts += 2;
-    flags.push("Sellers dominating, distribution or a dying token");
+    flags.push(tr(lang, "sellers_flag"));
   } else {
     volPts += 5;
   }
   score += volPts;
-  reasons.push(`24h volume $${fmt(v24)}, turnover ${turnover.toFixed(1)}x (${volPts}/25)`);
+  reasons.push(tr(lang, "vol_reason", { amt: fmt(v24), x: turnover.toFixed(1), pts: volPts }));
 
   // --- Stability (0-20)
   let stabPts = 10;
   const h24 = Math.abs(t.change.h24 ?? 0);
   const h1 = Math.abs(t.change.h1 ?? 0);
-  if (h24 > 300) { stabPts = 0; flags.push(`+${t.change.h24.toFixed(0)}% in 24h, parabolic moves retrace violently`); }
+  if (h24 > 300) { stabPts = 0; flags.push(tr(lang, "parabolic_flag", { chg: "+" + t.change.h24.toFixed(0) })); }
   else if (h24 > 120) stabPts = 4;
   else if (h24 > 60) stabPts = 7;
   else if (h24 >= 5) stabPts = 14;
   else if (h24 >= 1) stabPts = 17;
-  if (h1 > 50) { stabPts = Math.min(stabPts, 5); flags.push("Moving >50% in the last hour, you are the volatility now"); }
-  if ((t.change.h24 ?? 0) < -70) { stabPts = Math.min(stabPts, 3); flags.push("Down >70% in 24h, catching a falling knife"); }
+  if (h1 > 50) { stabPts = Math.min(stabPts, 5); flags.push(tr(lang, "hour_flag")); }
+  if ((t.change.h24 ?? 0) < -70) { stabPts = Math.min(stabPts, 3); flags.push(tr(lang, "down_flag")); }
   score += stabPts;
-  reasons.push(`24h move ${fmtPct(t.change.h24)}, 1h move ${fmtPct(t.change.h1)} (${stabPts}/20)`);
+  reasons.push(tr(lang, "stab_reason", { p24: fmtPct(t.change.h24), p1: fmtPct(t.change.h1), pts: stabPts }));
 
   // --- Age / survival (0-15)
   let agePts = 0;
@@ -72,8 +74,8 @@ export function scoreToken(t) {
     else if (ageH >= 24 * 3) agePts = 10;
     else if (ageH >= 24) agePts = 7;
     else if (ageH >= 6) agePts = 4;
-    else { agePts = 1; flags.push(`Pool is ${ageH.toFixed(1)} hours old, most new Solana tokens die in day one`); }
-    reasons.push(`Pool age ${(ageH / 24).toFixed(1)} days (${agePts}/15)`);
+    else { agePts = 1; flags.push(tr(lang, "young_flag", { h: ageH.toFixed(1) })); }
+    reasons.push(tr(lang, "age_reason", { days: (ageH / 24).toFixed(1), pts: agePts }));
   }
   score += agePts;
 
@@ -85,7 +87,7 @@ export function scoreToken(t) {
   else if (fdv >= 25_000 && fdv < 100_000) fitPts = 5;
   else if (fdv > 0) fitPts = 2;
   score += fitPts;
-  reasons.push(`FDV $${fmt(fdv)} (${fitPts}/10)`);
+  reasons.push(tr(lang, "fdv_reason", { amt: fmt(fdv), pts: fitPts }));
 
   return { score: clamp(Math.round(score), 0, 100), reasons, flags };
 }
