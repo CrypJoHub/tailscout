@@ -436,10 +436,11 @@
   const resultEl = document.getElementById('result');
   const searchErr = document.getElementById('searchErr');
   document.getElementById('clearResult').onclick = () => { resultMain.hidden = true; resultEl.innerHTML = ''; searchErr.hidden = true; lastSearch = null; feedEl.hidden = false; };
-  document.getElementById('searchForm').onsubmit = async (ev) => {
-    ev.preventDefault();
+  // Scout an address and show it alone. The search bar is only for addresses
+  // the user types themselves — callers like the alerts panel pass the address
+  // directly and must never write it into the search input.
+  async function scoutAddress(addr) {
     const btn = document.getElementById('searchBtn');
-    const addr = document.getElementById('searchInput').value.trim();
     searchErr.hidden = true; btn.disabled = true; btn.textContent = 'Scouting…';
     try {
       const r = await fetch('/api/token?address=' + encodeURIComponent(addr));
@@ -453,6 +454,10 @@
     } catch (e) {
       searchErr.textContent = e.message; searchErr.hidden = false;
     } finally { btn.disabled = false; btn.textContent = 'Scout it'; }
+  }
+  document.getElementById('searchForm').onsubmit = async (ev) => {
+    ev.preventDefault();
+    scoutAddress(document.getElementById('searchInput').value.trim());
   };
 
   async function load() {
@@ -507,8 +512,7 @@
       const addr = el.dataset.addr;
       if (!addr) return;
       alertsPanel.hidden = true; // close the dropdown, then show the token's full details
-      document.getElementById('searchInput').value = addr;
-      document.getElementById('searchForm').requestSubmit();
+      scoutAddress(addr); // direct scout — the search bar stays exactly as the user left it
     });
   }
 
