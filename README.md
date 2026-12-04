@@ -2,32 +2,32 @@
 
 <img src="public/logo-day.png" alt="TailScout" width="420">
 
-An AI agent that scouts the **long tail of Solana tokens** — the thousands of
-small tokens the big screeners bury — scores each one, and explains it in
+An AI agent that scouts the **long tail of Solana tokens**, the thousands of
+small tokens the big screeners bury, scores each one, and explains it in
 plain English: what it is, why it's moving, and what could hurt you.
 
-Built for the **Long Tail** hackathon (CoinGecko API × Superteam), 1–15 Dec 2026.
+Built for the **Long Tail** hackathon (CoinGecko API × Superteam), 1, 15 Dec 2026.
 Track: **AI Agents** (with Analytics as the data backbone).
 
-**Live demo: https://tailscout-tau.vercel.app** — deployed on Vercel (free tier) from this repo; the feed at `/api/feed` runs the same pipeline as the local server.
+**Live demo: https://tailscout-tau.vercel.app**, deployed on Vercel (free tier) from this repo; the feed at `/api/feed` runs the same pipeline as the local server.
 
 ## Why this wins
 
-- The product *is* the hackathon theme: long-tail discovery.
+- The product *is* the hackathon theme: long, tail discovery.
 - Deep CoinGecko usage: GeckoTerminal DEX API (pools, trending, new launches)
   + CoinGecko API coin metadata.
 - The agent is the demo: judges watch it read the tail and explain tokens live.
 
-## Status — v0 skeleton (working, live data)
+## Status, v0 skeleton (working, live data)
 
-- `src/coingecko.js` — data layer. GeckoTerminal API (free, no key):
+- `src/coingecko.js`, data layer. GeckoTerminal API (free, no key):
   trending pools, new pools, top pools on Solana + normalisation.
-  Optional `COINGECKO_API_KEY` env var unlocks coin-level metadata.
-- `src/score.js` — scoring model v0 (0–100, fully explainable):
+  Optional `COINGECKO_API_KEY` env var unlocks coin, level metadata.
+- `src/score.js`, scoring model v0 (0, 100, fully explainable):
   liquidity health (30) + volume momentum (25) + stability (20)
-  + age/survival (15) + long-tail size fit (10), plus explicit red flags
-  (thin liquidity, buy-only pump pattern, parabolic move, hours-old pool…).
-- `src/scout.js` — CLI: merges trending + new pools, filters dust
+  + age/survival (15) + long, tail size fit (10), plus explicit red flags
+  (thin liquidity, buy, only pump pattern, parabolic move, hours, old pool…).
+- `src/scout.js`, CLI: merges trending + new pools, filters dust
   (default min liquidity $10K), scores, prints ranked cards.
 
 Run it:
@@ -43,12 +43,12 @@ node src/scout.js --min-liq 50000 --limit 10
 TailScout's data backbone is CoinGecko:
 
 - **GeckoTerminal API** (CoinGecko's onchain DEX data network, `networks/solana`):
-  `trending_pools` and `new_pools` feed the scout — this is where the long tail
+  `trending_pools` and `new_pools` feed the scout, this is where the long tail
   lives (51M+ onchain tokens). Pool attributes used: price, FDV, reserve
-  (liquidity), volume (m5–h24), price change (m5–h24), transactions
+  (liquidity), volume (m5, h24), price change (m5, h24), transactions
   (buys/sells), pool creation time.
 - **CoinGecko API** (with the builder Analyst key, `COINGECKO_API_KEY`):
-  coin-level metadata enrichment — descriptions, categories, market rank —
+  coin, level metadata enrichment, descriptions, categories, market rank, 
   for tokens that also exist as listed coins.
 
 All data shown in the product is attributed: "Data by CoinGecko API".
@@ -56,19 +56,19 @@ All data shown in the product is attributed: "Data by CoinGecko API".
 ## How Solana is used
 
 - Every pool, token and transaction count the product reasons about is a
-  **Solana** pool (network id `solana`) — Raydium, Orca, Meteora, Pump.fun
+  **Solana** pool (network id `solana`), Raydium, Orca, Meteora, Pump.fun
   and the rest of the Solana DEX ecosystem, via CoinGecko's onchain coverage.
 - The scoring model is tuned to Solana's reality: most new Solana tokens die
-  within a day, so pool age/survival and liquidity depth are first-class
+  within a day, so pool age/survival and liquidity depth are first, class
   signals, and every card links out to the live Solana pool.
 
 ## Screenshots
 
-The live feed — the top 25 trending Solana memes, ranked by transaction heat over the last 30 minutes to 2 hours, each scored 0–100 with a plain-English explanation:
+The live feed, the top 25 trending Solana memes, ranked by transaction heat over the last 30 minutes to 2 hours, each scored 0, 100 with a plain, English explanation:
 
 ![TailScout feed](docs/feed.png)
 
-Every score shows its working — open "Why this score?" for the full audit trail, including the holder-concentration check:
+Every score shows its working, open "Why this score?" for the full audit trail, including the holder, concentration check:
 
 ![Why this score](docs/why-score.png)
 
@@ -76,7 +76,7 @@ Star tokens into a personal watchlist and filter the feed to just them:
 
 ![Watchlist](docs/watchlist.png)
 
-Every card carries a live price chart (1H / 6H / 24H / 7D) — a smooth line with a gradient fill, low/high/range stats and a pulsing Live badge, re-fetching every 30 seconds, drawn from the pool's OHLCV history:
+Every card carries a live price chart (1H / 6H / 24H / 7D), a smooth line with a gradient fill, low/high/range stats and a pulsing Live badge, re, fetching every 30 seconds, drawn from the pool's OHLCV history:
 
 ![Price chart](docs/chart.png)
 
@@ -93,22 +93,22 @@ npm start              # web UI + API at http://localhost:4173
 npm run scout          # or just the agent's ranked feed in your terminal
 ```
 
-No dependencies to install — Node 18+ built-ins only.
+No dependencies to install, Node 18+ built, ins only.
 
 ## Roadmap (14 days)
 
-- [x] Days 1–2: data layer + scoring v0  ← *done early*
-- [x] Days 3–5: explainer agent — 3-sentence plain-English card per token
+- [x] Days 1, 2: data layer + scoring v0  ← *done early*
+- [x] Days 3, 5: explainer agent, 3, sentence plain, English card per token
       (what it is / why it's moving / biggest risk), driven by score reasons + flags
-- [x] Days 6–9: web UI — scored feed with "Why this score?" breakdowns, watchlist (local storage); zero-dependency Node server (`npm start`, port 4173), 60s feed cache
-- [x] Days 10–12: scoring v1.1 — Analyst-key enrichment: token identity
-      (real names, CoinGecko coin IDs) + holder concentration from top-holder
+- [x] Days 6, 9: web UI, scored feed with "Why this score?" breakdowns, watchlist (local storage); zero, dependency Node server (`npm start`, port 4173), 60s feed cache
+- [x] Days 10, 12: scoring v1.1, Analyst, key enrichment: token identity
+      (real names, CoinGecko coin IDs) + holder concentration from top, holder
       data (LP wallet excluded), feeding score adjustments with printed reasons
-- [ ] Watchlist re-checks + score-change alerts
-- [ ] Days 13–14: demo video (scripted like a story, not a feature tour) + submission
+- [ ] Watchlist re, checks + score, change alerts
+- [ ] Days 13, 14: demo video (scripted like a story, not a feature tour) + submission
 
 ## Rules of the build
 
 - MVP only. No trading, no native app, no accounts backend.
-- Every score must be explainable in one line — the explanation IS the product.
+- Every score must be explainable in one line, the explanation IS the product.
 - Red flags are never hidden, even on high scorers.
