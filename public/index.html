@@ -453,7 +453,7 @@
     try {
       const r = await fetch('/api/feed'); const j = await r.json();
       tokens = j.tokens || [];
-      document.getElementById('updated').textContent = 'Top ' + tokens.length + ' trending memes · ranked by the last 30m, 2h of activity · Updated ' + new Date(j.updatedAt).toLocaleTimeString();
+      document.getElementById('updated').textContent = 'Top ' + tokens.length + ' trending tokens · in CoinGecko trending order · Updated ' + new Date(j.updatedAt).toLocaleTimeString();
       render();
     } catch (e) {
       feedEl.innerHTML = '<div class="empty">Could not load live data. Try refresh.</div>';
