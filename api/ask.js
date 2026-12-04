@@ -1,5 +1,6 @@
 // Vercel serverless twin of the local server's /api/ask route.
-// Ask TailScout: plain language scouting over the trending 25.
+// Ask TailScout: plain language scouting over the wider Solana meme
+// ecosystem (top pools scan, ranked safest first, up to 100 matches).
 import { askTokens } from "../src/ask.js";
 import { normalizeLang } from "../src/i18n.js";
 
