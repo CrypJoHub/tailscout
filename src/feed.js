@@ -8,7 +8,7 @@ import { enrichTop } from "./enrich.js";
 
 // The display shape the UI consumes — shared by the feed and by
 // single-token lookup so a searched token renders identically.
-export function toDisplay(t) {
+export function toDisplay(t, lang = "en") {
   return {
     name: t.name, symbol: t.tokenSymbol, poolAddress: t.poolAddress,
     tokenAddress: t.tokenAddress ?? null,
@@ -18,7 +18,7 @@ export function toDisplay(t) {
     volume24: t.volume.h24, change24: t.change.h24, change1h: t.change.h1,
     buys24: t.buys24, sells24: t.sells24,
     createdAt: t.createdAt, score: t.score, reasons: t.reasons, flags: t.flags,
-    verdict: verdict(t.score), explanation: explainToken(t),
+    verdict: verdict(t.score, lang), explanation: explainToken(t, lang),
     poolUrl: `https://www.geckoterminal.com/solana/pools/${t.poolAddress}`,
   };
 }
@@ -31,7 +31,7 @@ export function trendHeat(t) {
   return (t.txns?.m30 ?? 0) * 2 + (t.txns?.h1 ?? 0) + (t.volume?.m30 ?? 0) / 1000;
 }
 
-export async function buildFeed() {
+export async function buildFeed(lang = "en") {
   const pages = [await trendingSolanaPools(1), await trendingSolanaPools(2)];
   const seenPools = new Set();
   const seenTokens = new Set();
@@ -52,8 +52,8 @@ export async function buildFeed() {
   pages.forEach(collect);
   if (top25.length < 25) collect(await trendingSolanaPools(3));
   const ranked = [...top25].sort((a, b) => trendHeat(b) - trendHeat(a) || b.volume.h1 - a.volume.h1);
-  const top = ranked.slice(0, 25).map((t) => ({ ...t, ...scoreToken(t) }));
-  const enriched = await enrichTop(top, 10, { preserveOrder: true });
+  const top = ranked.slice(0, 25).map((t) => ({ ...t, ...scoreToken(t, lang) }));
+  const enriched = await enrichTop(top, 10, { preserveOrder: true, lang });
   // Every card gets the token's picture + real name (one batch call).
   const media = await tokensMulti(enriched.map((t) => t.tokenAddress));
   for (const t of enriched) {
@@ -63,5 +63,5 @@ export async function buildFeed() {
       if (!t.tokenName) t.tokenName = m.name;
     }
   }
-  return enriched.map(toDisplay);
+  return enriched.map((t) => toDisplay(t, lang));
 }
