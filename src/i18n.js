@@ -41,7 +41,7 @@ export function normalizeLang(lang) {
 }
 
 export function fmt(template, vars = {}) {
-  return template.replace(/\{(\\w+)\}/g, (m, k) => (vars[k] != null ? String(vars[k]) : m));
+  return template.replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? String(vars[k]) : m));
 }
 
 export function tr(lang, key, vars) {
