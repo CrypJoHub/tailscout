@@ -221,6 +221,12 @@
   :root[data-theme="dark"] .card:has(.s-mid) .stats { background:#2a2110; }
   :root[data-theme="dark"] .card:has(.s-lo) .stats { background:#2b1215; }
   #alertsBtn { padding:8px 12px; }
+  /* Bar 3: split islands — logo and actions float as separate pills */
+  .brand { background:transparent; box-shadow:none; padding:0; }
+  .brand .logo { background:var(--card); border:1px solid var(--line); border-radius:999px; box-shadow:var(--shadow); padding:10px 22px; flex:none; }
+  .brand-actions { background:var(--card); border:1px solid var(--line); border-radius:999px; box-shadow:var(--shadow); padding:8px 10px; margin-left:auto; }
+  .brand-actions button { box-shadow:none !important; }
+  @media (max-width:560px) { .brand .logo { padding:8px 16px; } .brand-actions { padding:6px 8px; } }
 </style>
 </head>
 <body>
