@@ -813,7 +813,7 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
     syncThemeBtn(); renderActive(); renderResult(); renderAsk();
   };
   syncThemeBtn();
-  load(); setInterval(() => { if (!viewFresh) load(); }, 120000);
+  load(); setInterval(() => { if (!viewFresh) load(); }, 60000);
   // Trending ticker belt: every token on CoinGecko's trending list, scrolling.
   // Its own data source (separate from the feed) and its own check cycle:
   // every minute it looks for changes and streams them into the moving
