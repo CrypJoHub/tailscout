@@ -1,10 +1,13 @@
 // Fresh launches — the newest pools on Solana, scored the moment they
-// appear. Membership is CoinGecko's new_pools list (pages 1 and 2), one
-// entry per token (its deepest pool), ranked by recency, newest first.
+// appear. Membership is CoinGecko's new_pools list (pages 1 to 10), one
+// entry per token (its deepest pool), ranked by recency, newest first,
+// up to 200 tokens so the UI can page 20 at a time through 10 pages of
+// progressively older launches (Sethman, 2026-12-05).
 // Safety flags come free from the scorer: a pool under 6 hours old picks
 // up the young pool flag, thin and one sided pools are flagged too, so a
 // brand new launch arrives with its warnings already printed.
 import { newSolanaPools, normalisePool, tokensMulti } from "./coingecko.js";
+
 import { scoreToken } from "./score.js";
 import { enrichTop } from "./enrich.js";
 import { toDisplay } from "./feed.js";
@@ -22,7 +25,7 @@ export function ageText(createdAt, lang = "en") {
 }
 
 export async function buildFresh(lang = "en") {
-  const pages = [await newSolanaPools(1), await newSolanaPools(2)];
+  const pages = await Promise.all([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((p) => newSolanaPools(p).catch(() => [])));
   const byToken = new Map();
   const noToken = [];
   for (const p of pages.flat()) {
@@ -37,7 +40,7 @@ export async function buildFresh(lang = "en") {
   }
   const all = [...byToken.values(), ...noToken];
   all.sort((a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0));
-  const top = all.slice(0, 20).map((t) => ({ ...t, ...scoreToken(t, lang) }));
+  const top = all.slice(0, 200).map((t) => ({ ...t, ...scoreToken(t, lang) }));
   const enriched = await enrichTop(top, 8, { preserveOrder: true, lang });
   const media = await tokensMulti(enriched.map((t) => t.tokenAddress));
   for (const t of enriched) {
