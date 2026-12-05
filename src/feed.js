@@ -24,22 +24,25 @@ export function toDisplay(t, lang = "en") {
   };
 }
 
-// Membership is CoinGecko's, ranking is ours (Sethman's call, 2026-12-04):
-// the feed takes CoinGecko's top 25 trending Solana tokens exactly as the
-// trending_pools API returns them (one entry per token, its highest-ranked
-// pool), then ranks those 25 by trending heat, most trending first.
+// Membership is CoinGecko's, ranking is ours (Sethman's call, 2026-12-04,
+// extended to 3 pages 2026-12-05): the feed takes CoinGecko's trending
+// Solana tokens exactly as the trending_pools API returns them (one entry
+// per token, its highest-ranked pool), up to 75 for three UI pages of 25.
+// Page 1 stays exactly the established Top 25: the first 25 collected,
+// ranked among themselves by trending heat. Pages 2 and 3 continue with
+// the next 50, heat-ranked the same way, so the ranking runs on in the
+// same order instead of reshuffling page 1.
 export function trendHeat(t) {
   return (t.txns?.m30 ?? 0) * 2 + (t.txns?.h1 ?? 0) + (t.volume?.m30 ?? 0) / 1000;
 }
 
 export async function buildFeed(lang = "en") {
-  const pages = [await trendingSolanaPools(1), await trendingSolanaPools(2)];
   const seenPools = new Set();
   const seenTokens = new Set();
-  const top25 = [];
+  const collected = [];
   const collect = (pools) => {
     for (const p of pools) {
-      if (top25.length >= 25) return;
+      if (collected.length >= 75) return;
       const t = normalisePool(p);
       if (!t.poolAddress || seenPools.has(t.poolAddress)) continue;
       seenPools.add(t.poolAddress);
@@ -47,14 +50,16 @@ export async function buildFeed(lang = "en") {
         if (seenTokens.has(t.tokenAddress)) continue;
         seenTokens.add(t.tokenAddress);
       }
-      top25.push(t);
+      collected.push(t);
     }
   };
-  pages.forEach(collect);
-  if (top25.length < 25) collect(await trendingSolanaPools(3));
-  const ranked = [...top25].sort((a, b) => trendHeat(b) - trendHeat(a) || b.volume.h1 - a.volume.h1);
-  const top = ranked.slice(0, 25).map((t) => ({ ...t, ...scoreToken(t, lang) }));
-  const enriched = await enrichTop(top, 10, { preserveOrder: true, lang });
+  for (let page = 1; page <= 8 && collected.length < 75; page++) {
+    collect(await trendingSolanaPools(page));
+  }
+  const byHeat = (a, b) => trendHeat(b) - trendHeat(a) || b.volume.h1 - a.volume.h1;
+  const ranked = [...collected.slice(0, 25)].sort(byHeat).concat([...collected.slice(25)].sort(byHeat));
+  const scored = ranked.map((t) => ({ ...t, ...scoreToken(t, lang) }));
+  const enriched = await enrichTop(scored, 10, { preserveOrder: true, lang });
   // Every card gets the token's picture + real name (one batch call).
   const media = await tokensMulti(enriched.map((t) => t.tokenAddress));
   for (const t of enriched) {
