@@ -122,6 +122,10 @@ createServer(async (req, res) => {
       const png = await readFile(new URL(`../public${req.url}`, import.meta.url));
       res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" });
       res.end(png);
+    } else if (req.url === "/sw.js") {
+      const sw = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
+      res.writeHead(200, { "Content-Type": "text/javascript", "Cache-Control": "no-cache" });
+      res.end(sw);
     } else if (req.url === "/" || req.url === "/index.html") {
       res.writeHead(200, { "Content-Type": "text/html" });
       res.end(html);
