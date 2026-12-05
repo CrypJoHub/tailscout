@@ -262,6 +262,44 @@
 }
 @media (prefers-reduced-motion: reduce) { .ticker-track { animation:none; } }
   @media (max-width:700px) { .ticker { width:calc(100% - 60px); } }  
+  /* Expanded scout detail view */
+  #detail { display:grid; gap:16px; }
+  .dv-toprow { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+  .dv-back { background:var(--card); border:1px solid var(--line); color:var(--txt); border-radius:999px; box-shadow:var(--btn-shadow); padding:7px 16px; cursor:pointer; font-size:12.5px; font-family:inherit; transition:transform .15s ease, box-shadow .15s ease; }
+  .dv-back:hover { transform:translateY(-1px); box-shadow:var(--btn-shadow-hover); }
+  .dv-watch { margin-left:auto; padding:7px 16px; font-size:12.5px; }
+  .dv-idrow { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .dv-img { width:52px; height:52px; border-radius:50%; object-fit:cover; flex:none; background:var(--line); }
+  .dv-head .tok-fallback { width:52px; height:52px; font-size:22px; }
+  .dv-name { font-size:22px; font-weight:800; line-height:1.2; }
+  .dv-sub { color:var(--mut); font-size:13px; margin-top:2px; }
+  .dv-idrow .age { margin-left:auto; }
+  .dv-hero { display:flex; gap:20px; align-items:flex-start; }
+  .dv-score { font-size:56px; font-weight:800; line-height:1; flex:none; }
+  .dv-score small { font-size:20px; color:var(--mut); font-weight:700; }
+  .dv-verdict { font-size:17px; font-weight:700; }
+  .dv-summary { color:var(--mut); font-size:14px; margin:4px 0 0; }
+  @media (max-width:560px) { .dv-hero { flex-direction:column; gap:8px; } .dv-score { font-size:46px; } }
+  .dv-h { font-size:12.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--mut); margin:0 0 12px; font-weight:700; }
+  .dv-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:10px; }
+  .dv-stat { background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:10px 12px; }
+  .dv-stat .k { font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--mut); }
+  .dv-stat .v { font-size:16px; font-weight:700; margin-top:3px; }
+  .dv-why .reasons { font-size:14px; margin:0; }
+  .dv-why .reasons li { margin:3px 0; }
+  .dv-why .flag { background:color-mix(in srgb, var(--warn) 12%, var(--card)); border:1px solid color-mix(in srgb, var(--warn) 45%, var(--card)); border-radius:10px; padding:8px 12px; margin-top:10px; font-size:14px; }
+  .dv-story h4 { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--acc); margin:14px 0 4px; }
+  .dv-story h4:first-of-type { margin-top:0; }
+  .dv-story p { margin:0; font-size:14.5px; }
+  .dv-actions { display:grid; gap:14px; }
+  .dv-pool { display:block; text-align:center; border:1px solid var(--acc); color:var(--acc); background:color-mix(in srgb, var(--acc) 10%, var(--card)); border-radius:10px; padding:12px 18px; font-weight:700; font-size:14.5px; text-decoration:none; }
+  .dv-addr { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .dv-addr-label { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--mut); }
+  .dv-addr code { flex:1; min-width:180px; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:6px 10px; font-size:12px; word-break:break-all; }
+  .dv-copy { background:var(--card); border:1px solid var(--line); color:var(--txt); border-radius:999px; box-shadow:var(--btn-shadow); padding:6px 14px; cursor:pointer; font-size:12px; font-family:inherit; }
+  .scout { margin-left:auto; border:0; cursor:pointer; font:inherit; font-size:12px; font-weight:700; padding:5px 12px; border-radius:999px; background:#2b2b31; color:#f2f2f2; white-space:nowrap; }
+  .scout:hover { opacity:.85; }
+  :root[data-theme="light"] .scout { background:#6e7787; color:#ffffff; }
 </style>
 </head>
 <body>
@@ -380,6 +418,9 @@
 <main id="resultMain" hidden>
   <div class="result-head"><span id="searchResultLabel">Search result</span><button id="clearResult" type="button">Clear ✕</button></div>
   <div id="result"></div>
+</main>
+<main id="detailMain" hidden>
+  <div id="detail"></div>
 </main>
 <main id="askMain" hidden>
   <div class="result-head"><span id="askResultLabel">✦ Ask TailScout</span><button id="clearAsk" type="button">Clear ✕</button></div>
@@ -502,7 +543,7 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
         </details>
         <div class="row">
           <button class="watch ${watch.has(t.poolAddress) ? 'on' : ''}" data-pool="${t.poolAddress}">${watch.has(t.poolAddress) ? L('watching') : L('watch')}</button>
-          <a href="${t.poolUrl}" target="_blank" rel="noopener">${L('viewPool')}</a>
+          <button type="button" class="scout" data-scout="${esc(t.tokenAddress || '')}">Scout $${esc(t.symbol)}</button>
         </div>
       </article>`;
   }
@@ -533,7 +574,7 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
     listPagerEl.innerHTML = `<button type="button" id="listPrevBtn" ${page === 0 ? 'disabled' : ''}>${L('askPrev')}</button>`
       + `<span class="ask-page-info">${L('askPage', { p: page + 1, n: pages })}</span>`
       + `<button type="button" id="listNextBtn" ${page >= pages - 1 ? 'disabled' : ''}>${L('askNext')}</button>`;
-    listPagerEl.hidden = false;
+    listPagerEl.hidden = !!window.__dvOpen; // stay hidden while the token detail page is open
     document.getElementById('listPrevBtn').onclick = () => go(page - 1);
     document.getElementById('listNextBtn').onclick = () => go(page + 1);
   }
@@ -848,6 +889,7 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
     document.documentElement.dataset.theme = next;
     try { localStorage.setItem('tailscout-theme', next); } catch (e) {}
     syncThemeBtn(); renderActive(); renderResult(); renderAsk();
+    if (typeof dvRefresh === 'function') dvRefresh();
   };
   syncThemeBtn();
   load(); setInterval(() => { if (!viewFresh) load(); }, 60000);
@@ -1178,6 +1220,7 @@ const notifySwitch = document.getElementById('notifySwitch');
     try { localStorage.setItem('tailscout-lang', code); } catch (e) {}
     applyStaticLang();
     render(); renderResult(); renderAlerts(); renderGuardian();
+    if (typeof dvRefresh === 'function') dvRefresh();
     load(); pollAlerts(); pollGuardian();
     if (viewFresh) loadFresh();
     if (lastAskQuery && !askMain.hidden) runAsk(lastAskQuery);
@@ -1199,6 +1242,254 @@ const notifySwitch = document.getElementById('notifySwitch');
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') langPanel.hidden = true; });
   applyStaticLang();
+</script>
+<script>
+  // ---- Expanded scout detail view: a card's Scout button opens a
+  // full token detail page — score hero, big chart, complete stat grid,
+  // the whole "Why this score?" and the full explanation — instead of the
+  // lone result card. "← Back" returns to the feed where you left it.
+  const detailMain = document.getElementById('detailMain');
+  const detailEl = document.getElementById('detail');
+  let dvToken = null, dvRange = '24h', dvScrollY = 0, dvUid = 0, dvGeom = null;
+
+  const dvPrice = (n) => n == null || !isFinite(n) ? '—' : '$' + (n >= 1 ? n.toFixed(2) : n.toPrecision(3));
+  const dvShort = (a) => a ? a.slice(0, 4) + '…' + a.slice(-4) : '—';
+  function dvAge(t) {
+    if (t.ageText) return t.ageText;
+    if (!t.createdAt) return '';
+    const s = Math.max(0, (Date.now() - new Date(t.createdAt).getTime()) / 1000);
+    if (s < 3600) return Math.max(1, Math.round(s / 60)) + 'm old';
+    if (s < 172800) return Math.round(s / 3600) + 'h old';
+    const d = s / 86400;
+    return (d < 10 ? d.toFixed(1).replace(/\.0$/, '') : Math.round(d)) + 'd old';
+  }
+
+  // Taller sibling of chartSvg(): same data, same drawing language, but a
+  // full-width plot roughly 1.6x the card chart's height.
+  function dvChartSvg(d) {
+    const W = 700, H = 330, PH = 252, X0 = 64, X1 = 694, pts = d.points;
+    const lo = Math.min(...pts.map(p => p.low)), hi = Math.max(...pts.map(p => p.high));
+    const span = (hi - lo) || 1, min = lo - span * 0.07, max = hi + span * 0.07;
+    const x = (i) => X0 + (X1 - X0) * (pts.length === 1 ? 0 : i / (pts.length - 1));
+    const y = (v) => 12 + (max - v) / (max - min) * (PH - 24);
+    dvGeom = { pts, x, y, W, H, X0, X1, PH, range: d.range };
+    const light = document.documentElement.dataset.theme === 'light';
+    const col = d.changePct >= 0 ? (light ? '#178a43' : '#7ee787') : (light ? '#d43a31' : '#f47067');
+    const gid = 'dvcg' + (++dvUid);
+    const line = smoothPath(pts, x, y);
+    const ticks = [0, 1, 2, 3, 4].map(k => { const v = min + (max - min) * k / 4; return `<text x="${X0 - 8}" y="${(y(v) + 3).toFixed(1)}" text-anchor="end">${price(v)}</text>`; }).join('');
+    const mid = pts[Math.floor(pts.length / 2)];
+    const last = pts[pts.length - 1];
+    return `<div class="chart-wrap" data-pool="${dvToken.poolAddress}"><svg viewBox="0 0 ${W} ${H}" width="100%" height="auto" style="display:block" role="img" aria-label="Price chart">
+      <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${col}" stop-opacity="0.26"/><stop offset="100%" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+      <g fill="var(--mut)" font-size="10.5">${ticks}
+      <text x="${X0}" y="${H - 4}">${tlabel(pts[0].t, d.range)}</text><text x="${(x(pts.length / 2) - 14).toFixed(0)}" y="${H - 4}">${tlabel(mid.t, d.range)}</text><text x="${X1}" y="${H - 4}" text-anchor="end">${tlabel(last.t, d.range)}</text></g>
+      <line x1="${X0}" y1="${y(pts[0].close).toFixed(1)}" x2="${X1}" y2="${y(pts[0].close).toFixed(1)}" stroke="var(--mut)" stroke-width="1" stroke-dasharray="4 4" opacity="0.55"/>
+      <path class="chart-line" d="${line} L${X1},${PH + 8} L${X0},${PH + 8} Z" fill="url(#${gid})" stroke="none"/>
+      <path class="chart-line" d="${line}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle class="last-halo" cx="${x(pts.length - 1).toFixed(1)}" cy="${y(last.close).toFixed(1)}" r="9" fill="${col}"/>
+      <circle cx="${x(pts.length - 1).toFixed(1)}" cy="${y(last.close).toFixed(1)}" r="4" fill="${col}" stroke="var(--card)" stroke-width="2"/>
+      <g class="xh" style="display:none"><line class="xh-line" stroke="var(--mut)" stroke-width="1" opacity="0.7"/><circle class="xh-dot" r="4.5" fill="${col}" stroke="var(--card)" stroke-width="2"/></g>
+      <rect class="xh-zone" x="${X0}" y="0" width="${X1 - X0}" height="${PH + 10}" fill="transparent"/></svg>
+      <div class="chart-tip" hidden></div></div>
+      <div class="chart-stats"><span>${L('low')} <b style="color:var(--txt)">${price(d.low)}</b></span><span>${L('high')} <b style="color:var(--txt)">${price(d.high)}</b></span><span>${L('range')} <b style="color:${col}">${d.changePct >= 0 ? '+' : ''}${d.changePct.toFixed(1)}%</b></span><span style="margin-left:auto">${L('liveNote')}</span></div>`;
+  }
+
+  function dvBindChart() {
+    const w = detailEl.querySelector('.chart-wrap');
+    if (!w || !dvGeom) return;
+    const svg = w.querySelector('svg'), tip = w.querySelector('.chart-tip');
+    const xh = w.querySelector('.xh'), xl = w.querySelector('.xh-line'), xd = w.querySelector('.xh-dot');
+    const g = dvGeom;
+    const move = (e) => {
+      const rect = svg.getBoundingClientRect();
+      const cx = (e.touches ? e.touches[0].clientX : e.clientX);
+      const vx = (cx - rect.left) / rect.width * g.W;
+      let i = Math.round((vx - g.X0) / (g.X1 - g.X0) * (g.pts.length - 1));
+      i = Math.max(0, Math.min(g.pts.length - 1, i));
+      const p = g.pts[i], px = g.x(i), py = g.y(p.close);
+      xh.style.display = ''; xl.setAttribute('x1', px); xl.setAttribute('x2', px); xl.setAttribute('y1', 4); xl.setAttribute('y2', g.PH + 14);
+      xd.setAttribute('cx', px); xd.setAttribute('cy', py);
+      tip.hidden = false;
+      tip.style.left = (px / g.W * 100) + '%';
+      tip.style.top = (py / g.H * 100) + '%';
+      tip.innerHTML = price(p.close) + '<small>' + tlabel(p.t, g.range) + '</small>';
+    };
+    const leave = () => { xh.style.display = 'none'; tip.hidden = true; };
+    svg.addEventListener('pointermove', move);
+    svg.addEventListener('pointerleave', leave);
+    svg.addEventListener('touchmove', move, { passive: true });
+    svg.addEventListener('touchend', leave);
+  }
+
+  async function dvLoadChart() {
+    const body = document.getElementById('dvChartBody');
+    if (!body || !dvToken) return;
+    body.innerHTML = `<div class="empty" style="padding:26px 0">${L('loadingChart')}</div>`;
+    try {
+      const r = await fetch('/api/chart?pool=' + encodeURIComponent(dvToken.poolAddress) + '&range=' + dvRange);
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || L('chartFail'));
+      if (!dvToken) return;
+      body.innerHTML = dvChartSvg(j);
+      dvBindChart();
+    } catch (e) {
+      body.innerHTML = `<div class="chart-err">${esc(e.message)}</div>`;
+    }
+    detailEl.querySelectorAll('[data-dvtf]').forEach(b => b.classList.toggle('on', b.dataset.dvtf === dvRange));
+  }
+
+  function dvStat(k, v, cls) { return `<div class="dv-stat"><div class="k">${k}</div><div class="v ${cls || ''}">${v}</div></div>`; }
+
+  function renderDetail() {
+    const t = dvToken, w = getWatch();
+    const ex = t.explanation || {};
+    const age = dvAge(t);
+    const watching = w.has(t.poolAddress);
+    detailEl.innerHTML = `
+      <section class="card dv-head">
+        <div class="dv-toprow">
+          <button type="button" class="dv-back" id="dvBack">← Back</button>
+          <button type="button" class="watch dv-watch ${watching ? 'on' : ''}" id="dvWatch">${watching ? L('watching') : L('watch')}</button>
+        </div>
+        <div class="dv-idrow">
+          ${tokImg(t, 'dv-img')}
+          <div class="dv-id">
+            <div class="dv-name">${esc(t.tokenName || t.symbol || '')}</div>
+            <div class="dv-sub">$${esc(t.symbol || '')}${t.name ? ' · ' + esc(t.name) + ' pool' : ''}</div>
+          </div>
+          ${age ? `<span class="age">✦ ${esc(age)}</span>` : ''}
+        </div>
+      </section>
+      <section class="card dv-hero">
+        <div class="dv-score ${sClass(t.score)}">${t.score}<small>/100</small></div>
+        <div class="dv-hero-text">
+          <div class="dv-verdict">${esc(t.verdict || '')}</div>
+          <p class="dv-summary">${esc(ex.whatItIs || ex.card || '')}</p>
+        </div>
+      </section>
+      <section class="card dv-chartcard">
+        <div class="chart-head"><span class="chart-title">${L('chartTitle')}</span><span class="tf">${['1h', '6h', '24h', '7d'].map(r => `<button type="button" data-dvtf="${r}" class="${r === dvRange ? 'on' : ''}">${r.toUpperCase()}</button>`).join('')}</span></div>
+        <div id="dvChartBody"></div>
+      </section>
+      <section class="card">
+        <h3 class="dv-h">Stats</h3>
+        <div class="dv-grid">
+          ${dvStat(L('price'), dvPrice(t.priceUsd))}
+          ${dvStat('24h change', pct(t.change24), t.change24 >= 0 ? 'up' : 'down')}
+          ${dvStat('1h change', pct(t.change1h), t.change1h >= 0 ? 'up' : 'down')}
+          ${dvStat(L('liquidity'), money(t.liquidityUsd))}
+          ${dvStat(L('volume') + ' 24h', money(t.volume24))}
+          ${dvStat('FDV', money(t.fdvUsd))}
+          ${t.top10HolderPct != null ? dvStat(L('top10'), t.top10HolderPct.toFixed(1) + '%') : ''}
+          ${t.buys24 != null ? dvStat('Buys / sells 24h', Number(t.buys24).toLocaleString() + ' / ' + Number(t.sells24).toLocaleString()) : ''}
+          ${t.name ? dvStat('Pair', esc(t.name)) : ''}
+          ${dvStat('Pool', dvShort(t.poolAddress))}
+        </div>
+      </section>
+      <section class="card dv-why">
+        <h3 class="dv-h">${L('why')}</h3>
+        <ul class="reasons">${(t.reasons || []).map(r => `<li>${r}</li>`).join('')}</ul>
+        ${(t.flags || []).map(f => `<div class="flag">⚠ ${f}</div>`).join('')}
+      </section>
+      ${(ex.whatItIs || ex.whyMoving || ex.biggestRisk) ? `
+      <section class="card dv-story">
+        <h3 class="dv-h">The full story</h3>
+        ${ex.whatItIs ? `<h4>What it is</h4><p>${esc(ex.whatItIs)}</p>` : ''}
+        ${ex.whyMoving ? `<h4>Why it's moving</h4><p>${esc(ex.whyMoving)}</p>` : ''}
+        ${ex.biggestRisk ? `<h4>Biggest risk</h4><p>${esc(ex.biggestRisk)}</p>` : ''}
+      </section>` : ''}
+      <section class="card dv-actions">
+        ${t.poolUrl ? `<a class="dv-pool" href="${esc(t.poolUrl)}" target="_blank" rel="noopener">${L('viewPool')}</a>` : ''}
+        <div class="dv-addr"><span class="dv-addr-label">Contract</span><code>${esc(t.tokenAddress || '')}</code><button type="button" class="dv-copy" id="dvCopy">Copy</button></div>
+      </section>`;
+    document.getElementById('dvBack').onclick = closeDetail;
+    const wb = document.getElementById('dvWatch');
+    wb.onclick = () => {
+      const ww = getWatch(); const p = t.poolAddress;
+      const now = !ww.has(p);
+      ww.has(p) ? ww.delete(p) : ww.add(p); setWatch(ww);
+      if (now) setGuardianBase(p); else deleteGuardianBase(p);
+      wb.className = 'watch dv-watch' + (now ? ' on' : '');
+      wb.textContent = now ? L('watching') : L('watch');
+      renderActive();
+      if (typeof pollGuardian === 'function') pollGuardian();
+    };
+    const cp = document.getElementById('dvCopy');
+    if (cp) cp.onclick = async () => {
+      try { await navigator.clipboard.writeText(t.tokenAddress || ''); }
+      catch (e) { const ta = document.createElement('textarea'); ta.value = t.tokenAddress || ''; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e2) {} ta.remove(); }
+      cp.textContent = 'Copied ✓'; setTimeout(() => { cp.textContent = 'Copy'; }, 1400);
+    };
+    detailEl.querySelectorAll('[data-dvtf]').forEach(b => b.onclick = () => {
+      if (dvRange !== b.dataset.dvtf) {
+        dvRange = b.dataset.dvtf;
+        detailEl.querySelectorAll('[data-dvtf]').forEach(x => x.classList.toggle('on', x.dataset.dvtf === dvRange));
+        dvLoadChart();
+      }
+    });
+  }
+
+  async function openDetail(addr, pre) {
+    let t = null;
+    if (pre) t = pre; // caller (scoutAddress) already fetched this payload
+    else try {
+      const r = await fetch('/api/token?address=' + encodeURIComponent(addr) + '&' + langParam());
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || 'Lookup failed.');
+      t = j.token;
+    } catch (e) {
+      t = [...knownTokens.values()].find(x => x.tokenAddress === addr) || null;
+      if (!t) { searchErr.textContent = e.message; searchErr.hidden = false; return; }
+    }
+    dvToken = t; dvRange = '24h'; dvGeom = null;
+    if (detailMain.hidden) dvScrollY = window.scrollY; // keep the feed position when hopping token → token
+    renderDetail();
+    detailMain.hidden = false;
+    window.__dvOpen = true;
+    resultMain.hidden = true;
+    askMain.hidden = true;
+    feedEl.hidden = true;
+    listPagerEl.hidden = true;
+    window.scrollTo(0, Math.max(0, detailMain.offsetTop - 104));
+    dvLoadChart();
+  }
+
+  function closeDetail() {
+    detailMain.hidden = true;
+    window.__dvOpen = false;
+    detailEl.innerHTML = '';
+    dvToken = null; dvGeom = null;
+    feedEl.hidden = false;
+    renderActive();
+    window.scrollTo(0, dvScrollY);
+  }
+
+  // Keep an open detail page in step with the rest of the app: the main
+  // script calls dvRefresh() after theme/language changes (passing the
+  // freshly fetched payload when it has one), and switching to a list view
+  // or running Ask closes the detail page instead of stacking views.
+  window.dvRefresh = function (fresh) {
+    if (!dvToken || detailMain.hidden) return;
+    if (fresh) dvToken = fresh;
+    renderDetail();
+    dvLoadChart();
+  };
+  ['allBtn', 'watchBtn', 'freshBtn'].forEach(id => {
+    const b = document.getElementById(id);
+    if (b) b.addEventListener('click', () => { if (!detailMain.hidden) closeDetail(); });
+  });
+  document.querySelectorAll('.ask-ex').forEach(b => b.addEventListener('click', () => { if (!detailMain.hidden) closeDetail(); }));
+  document.addEventListener('submit', (ev) => {
+    if (ev.target && ev.target.id === 'askForm' && !detailMain.hidden) closeDetail();
+  }, true);
+
+  // Capture phase: claim card Scout clicks before the app-wide bubble
+  // handler that would open the old lone-card result view.
+  document.addEventListener('click', (ev) => {
+    const b = ev.target && ev.target.closest ? ev.target.closest('.scout[data-scout]') : null;
+    if (b && b.dataset.scout) { ev.preventDefault(); ev.stopPropagation(); openDetail(b.dataset.scout); }
+  }, true);
 </script>
 </body>
 </html>
