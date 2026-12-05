@@ -970,7 +970,7 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
       if (alertsPrimed && notifyEnabled()) {
         for (const a of currentAlerts) {
           if (!prev.has(a.id) && !getSeen().has(a.id)) {
-            new Notification(L('heatTitle', { sym: a.symbol }), { body: a.reason, icon: '/favicon.png' });
+            fireNotification(L('heatTitle', { sym: a.symbol }), a.reason, a.id);
           }
         }
       }
@@ -1055,7 +1055,7 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
       if (guardianPrimed && notifyEnabled()) {
         for (const w of guardianWarnings) {
           if (!prev.has(w.id) && !getSeen().has(w.id)) {
-            new Notification(L('guardianBadge') + ': ' + w.symbol, { body: w.text, icon: '/favicon.png' });
+            fireNotification(L('guardianBadge') + ': ' + w.symbol, w.text, w.id);
           }
         }
       }
@@ -1088,10 +1088,23 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
   };
   document.getElementById('alertsClose').onclick = () => { alertsPanel.hidden = true; };
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') alertsPanel.hidden = true; });
+  // Device notifications need a service worker (see fireNotification).
+  if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/sw.js').catch(() => {}); }
   const notifyPill = document.getElementById('notifyPill');
 const notifyLabel = document.getElementById('notifyLabel');
 const notifySwitch = document.getElementById('notifySwitch');
-function notifyEnabled() { return 'Notification' in window && Notification.permission === 'granted' && localStorage.getItem('tsNotify') !== '0'; }
+  function notifyEnabled() { return 'Notification' in window && Notification.permission === 'granted' && localStorage.getItem('tsNotify') !== '0'; }
+  // Fire through the service worker: Android Chrome forbids the
+  // Notification constructor in page code (it throws), so the old direct
+  // calls never appeared on phones. The constructor stays as a fallback
+  // for browsers with no worker.
+  function fireNotification(title, body, tag) {
+    const opts = { body, icon: '/favicon.png', badge: '/favicon.png', tag };
+    const fallback = () => { try { new Notification(title, opts); } catch (e) { /* unsupported here */ } };
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.ready.then((reg) => reg.showNotification(title, opts)).catch(fallback);
+    } else if ('Notification' in window) fallback();
+  }
   function syncNotifyBtn() {
     if (!('Notification' in window)) { notifyLabel.textContent = L('notifyNA'); notifySwitch.disabled = true; notifySwitch.setAttribute('aria-checked', 'false'); return; }
     const on = notifyEnabled();
