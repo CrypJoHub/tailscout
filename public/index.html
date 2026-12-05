@@ -110,10 +110,10 @@
   .lang-item.on .check { visibility:visible; }
   @media (max-width:560px) { .alerts-panel { left:20px; width:auto; } }
   .alerts-box { background:var(--card); border:1px solid var(--line); border-radius:20px; box-shadow:var(--shadow); padding:18px 22px; animation:drop .18s ease; max-height:min(62vh, 560px); overflow:auto; }
-  .alerts-head { display:flex; align-items:flex-start; gap:10px; }
+  .alerts-head { display:flex; align-items:flex-start; gap:10px; justify-content:flex-end; margin-bottom:8px; }
   .alerts-head h2 { flex:1; }
   #alertsClose { flex:none; cursor:pointer; color:var(--mut); font-size:13px; line-height:1; }
-  #alertsClear { flex:none; cursor:pointer; background:var(--card); color:var(--txt); border:1px solid transparent; border-radius:999px; box-shadow:var(--shadow); padding:7px 12px; font-size:12.5px; font-family:inherit; }
+  #alertsClear { flex:none; cursor:pointer; background:var(--card); color:var(--txt); border:1px solid transparent; border-radius:999px; box-shadow:var(--shadow); padding:2px 8px; font-size:10px; font-family:inherit; }
   .alert-item .a-sol { color:var(--acc); font-weight:700; font-size:12.5px; }
   .alert-item .a-guard { color:var(--bad); font-weight:700; font-size:12.5px; }
   .guardian-sec { border-bottom:1px dashed var(--line); padding-bottom:6px; margin-bottom:4px; }
@@ -147,8 +147,14 @@
   .alert-item .a-surge { color:var(--bad); font-weight:700; font-size:12.5px; }
   .alert-item .a-time { margin-left:auto; color:var(--mut); font-size:12px; }
   .alert-item .a-reason { color:var(--mut); font-size:13px; margin-top:3px; }
-  #notifyBtn { background:none; border:1px solid var(--line); color:var(--txt); border-radius:8px; padding:5px 12px; cursor:pointer; font-size:12.5px; margin-bottom:10px; }
-  #notifyBtn.on { border-color:var(--acc); color:var(--acc); }
+  .notify-pill { display:flex; align-items:center; gap:10px; background:var(--card); border:1px solid var(--line); border-radius:999px; box-shadow:var(--btn-shadow); padding:3px 5px 3px 12px; margin-bottom:12px; cursor:pointer; }
+  .notify-pill .notify-label { flex:1; font-size:12px; color:var(--txt); }
+.notify-pill.on .notify-label { color:var(--acc); }
+.switch { flex:none; width:32px; height:18px; border-radius:999px; border:1px solid var(--line); background:var(--line); position:relative; cursor:pointer; padding:0; transition:background .18s ease, border-color .18s ease; }
+.switch .knob { position:absolute; top:2px; left:2px; width:12px; height:12px; border-radius:50%; background:var(--card); box-shadow:0 1px 3px rgba(0,0,0,.3); transition:left .18s ease; }
+.switch[aria-checked="true"] { background:var(--acc); border-color:var(--acc); }
+.switch[aria-checked="true"] .knob { left:16px; }
+.switch:disabled { opacity:.5; cursor:default; }
   footer { max-width:860px; width:100%; margin:auto auto 0; padding:0 20px 30px; color:var(--mut); font-size:13px; display:flex; align-items:center; justify-content:center; gap:8px; }
   .cg-logo { width:24px; height:24px; display:block; }
   .empty { color:var(--mut); text-align:center; padding:40px 0; }
@@ -167,7 +173,7 @@
   .tf button { padding:4px 12px; }
   .chart-load { padding:9px 14px; }
   #notifyBtn { padding:7px 16px; }
-  #alertsClose { padding:7px 12px; }
+  #alertsClose { padding:2px 7px; font-size:10px; }
   #themeBtn:hover, #alertsBtn:hover, #langBtn:hover, .meta button:hover, .watch:hover, .result-head button:hover, .tf button:hover, .chart-load:hover, #notifyBtn:hover, #alertsClose:hover, .search button:hover, .ask-ex:hover {
     transform:translateY(-1px); box-shadow:var(--btn-shadow-hover);
   }
@@ -323,9 +329,9 @@
     </div>
   <div class="alerts-panel" id="alertsPanel" hidden>
     <div class="alerts-box">
-      <div class="alerts-head"><h2 id="alertsTitle">🔔 Market alerts, latent heat and SOL moves</h2><button id="alertsClear" type="button">Clear all</button><button id="alertsClose" type="button" aria-label="Close alerts">✕</button></div>
+      <div class="notify-pill" id="notifyPill"><span class="notify-label" id="notifyLabel">Enable browser notifications</span><button class="switch" id="notifySwitch" type="button" role="switch" aria-checked="false" aria-label="Browser notifications"><span class="knob"></span></button></div>
+      <div class="alerts-head"><button id="alertsClear" type="button">Clear all</button><button id="alertsClose" type="button" aria-label="Close alerts">✕</button></div>
       <p class="hint" id="alertsHint">Tokens heating up before they trend, plus SOL price action when Solana itself makes a move worth seeing. Checked every minute. Tap an alert to see the token's full details.</p>
-      <button id="notifyBtn" type="button">Enable browser notifications</button>
       <div class="guardian-sec">
         <h2 id="guardianTitle">🛡 Guardian</h2>
         <div id="guardianList"></div>
@@ -931,7 +937,7 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
       const r = await fetch('/api/alerts?' + langParam()); const j = await r.json();
       const prev = new Set(currentAlerts.map(a => a.id));
       currentAlerts = (j.alerts || []).filter(a => !getCleared().has(a.id));
-      if (alertsPrimed && 'Notification' in window && Notification.permission === 'granted') {
+      if (alertsPrimed && notifyEnabled()) {
         for (const a of currentAlerts) {
           if (!prev.has(a.id) && !getSeen().has(a.id)) {
             new Notification(L('heatTitle', { sym: a.symbol }), { body: a.reason, icon: '/favicon.png' });
@@ -1016,7 +1022,7 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
       if (baseChanged) setGBase(base);
       const prev = new Set(guardianWarnings.map(w => w.id));
       guardianWarnings = warnings.filter(w => !getCleared().has(w.id));
-      if (guardianPrimed && 'Notification' in window && Notification.permission === 'granted') {
+      if (guardianPrimed && notifyEnabled()) {
         for (const w of guardianWarnings) {
           if (!prev.has(w.id) && !getSeen().has(w.id)) {
             new Notification(L('guardianBadge') + ': ' + w.symbol, { body: w.text, icon: '/favicon.png' });
@@ -1052,14 +1058,25 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
   };
   document.getElementById('alertsClose').onclick = () => { alertsPanel.hidden = true; };
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') alertsPanel.hidden = true; });
-  const notifyBtn = document.getElementById('notifyBtn');
+  const notifyPill = document.getElementById('notifyPill');
+const notifyLabel = document.getElementById('notifyLabel');
+const notifySwitch = document.getElementById('notifySwitch');
+function notifyEnabled() { return 'Notification' in window && Notification.permission === 'granted' && localStorage.getItem('tsNotify') !== '0'; }
   function syncNotifyBtn() {
-    if (!('Notification' in window)) { notifyBtn.textContent = L('notifyNA'); notifyBtn.disabled = true; return; }
-    const granted = Notification.permission === 'granted';
-    notifyBtn.textContent = granted ? L('notifyOn') : L('notifyOff');
-    notifyBtn.classList.toggle('on', granted);
+    if (!('Notification' in window)) { notifyLabel.textContent = L('notifyNA'); notifySwitch.disabled = true; notifySwitch.setAttribute('aria-checked', 'false'); return; }
+    const on = notifyEnabled();
+    notifyLabel.textContent = (on ? L('notifyOn') : L('notifyOff')).replace(/^✓\s*/, '');
+    notifySwitch.setAttribute('aria-checked', on ? 'true' : 'false');
+  notifyPill.classList.toggle('on', on);
   }
-  notifyBtn.onclick = async () => { if ('Notification' in window) { await Notification.requestPermission(); syncNotifyBtn(); } };
+  notifyPill.onclick = async () => {
+  if (!('Notification' in window)) return;
+  if (notifyEnabled()) { localStorage.setItem('tsNotify', '0'); syncNotifyBtn(); return; }
+  if (Notification.permission === 'granted') { localStorage.setItem('tsNotify', '1'); syncNotifyBtn(); return; }
+  const p = await Notification.requestPermission();
+  if (p === 'granted') localStorage.setItem('tsNotify', '1');
+  syncNotifyBtn();
+};
   syncNotifyBtn();
   pollAlerts(); setInterval(pollAlerts, 60000);
   pollGuardian(); setInterval(pollGuardian, 60000);
@@ -1082,7 +1099,6 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
     if (alertsBtn) alertsBtn.setAttribute('aria-label', L('alerts'));
     document.getElementById('langTitle').textContent = L('langTitle');
     document.getElementById('langHint').textContent = L('langHint');
-    document.getElementById('alertsTitle').textContent = L('alertsTitle');
     document.getElementById('alertsClear').textContent = L('clearAlerts');
     document.getElementById('alertsHint').textContent = L('alertsHint');
     document.getElementById('guardianTitle').textContent = L('guardianTitle');
