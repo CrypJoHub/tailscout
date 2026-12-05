@@ -5,6 +5,7 @@ import { trendingSolanaPools, normalisePool, tokensMulti } from "./coingecko.js"
 import { scoreToken } from "./score.js";
 import { explainToken, verdict } from "./explain.js";
 import { enrichTop } from "./enrich.js";
+import { applyCachedClusters } from "./clusters.js";
 
 // The display shape the UI consumes — shared by the feed and by
 // single-token lookup so a searched token renders identically.
@@ -18,6 +19,7 @@ export function toDisplay(t, lang = "en") {
     volume24: t.volume.h24, change24: t.change.h24, change1h: t.change.h1,
     buys24: t.buys24, sells24: t.sells24,
     createdAt: t.createdAt, score: t.score, reasons: t.reasons, flags: t.flags,
+    clusters: t.clusterData ?? null, clusterLine: t.clusterLine ?? null,
     verdict: verdict(t.score, lang), explanation: explainToken(t, lang),
     quoteOnly: t.quoteOnly ?? false,
     poolUrl: t.poolAddress ? `https://www.geckoterminal.com/solana/pools/${t.poolAddress}` : null,
@@ -69,5 +71,8 @@ export async function buildFeed(lang = "en") {
       if (!t.tokenName) t.tokenName = m.name;
     }
   }
-  return enriched.map((t) => toDisplay(t, lang));
+  // Wallet-cluster flags ride along only when a single-token lookup has
+  // already run (and cached) the on-chain analysis for that mint — the
+  // feed itself never triggers RPC work.
+  return enriched.map((t) => toDisplay(applyCachedClusters(t, lang), lang));
 }

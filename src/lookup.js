@@ -14,6 +14,7 @@
 import { tokenPools, tokenMeta, normalisePool, tokensMulti } from "./coingecko.js";
 import { scoreToken } from "./score.js";
 import { enrichToken } from "./enrich.js";
+import { enrichWithClusters } from "./clusters.js";
 import { toDisplay } from "./feed.js";
 import { tr } from "./i18n.js";
 
@@ -59,7 +60,7 @@ export async function lookupToken(address, lang = "en") {
       if (meta.marketCapUsd != null) best.marketCapUsd = meta.marketCapUsd;
     }
     const scored = { ...best, ...scoreToken(best, lang) };
-    const enriched = await enrichToken(scored, lang);
+    const enriched = await enrichWithClusters(await enrichToken(scored, lang), lang);
     if (!enriched.imageUrl) {
       const media = await tokensMulti([addr]);
       const m = media.get(addr);
@@ -100,7 +101,7 @@ export async function lookupToken(address, lang = "en") {
     quoteOnly: true, // the UI hides the pool chart for these (it would chart the base token)
   };
   const scored = { ...t, ...scoreToken(t, lang) };
-  const enriched = await enrichToken(scored, lang);
+  const enriched = await enrichWithClusters(await enrichToken(scored, lang), lang);
   if (!enriched.imageUrl && meta.imageUrl) enriched.imageUrl = meta.imageUrl;
   if (!enriched.tokenName && meta.name) enriched.tokenName = meta.name;
   return toDisplay(enriched, lang);
