@@ -96,16 +96,20 @@ export function normalisePool(pool) {
 // used so every card can show the token's picture, not just enriched ones.
 // Returns a Map: address -> { name, imageUrl }. Works keyless too.
 export async function tokensMulti(addresses) {
-  const list = [...new Set(addresses.filter(Boolean))].slice(0, 30);
+  const list = [...new Set(addresses.filter(Boolean))];
   const out = new Map();
   if (!list.length) return out;
-  try {
-    const j = await getJson(`${GT_BASE}/networks/solana/tokens/multi/${list.join(",")}`, keyHeaders());
-    for (const d of j.data ?? []) {
-      const a = d.attributes ?? {};
-      if (a.address) out.set(a.address, { name: a.name ?? null, imageUrl: a.image_url ?? null });
-    }
-  } catch { /* images are additive; never fail the feed over them */ }
+  // The multi endpoint takes up to 30 addresses per call; chunk larger
+  // lists (the feed now runs to 75 tokens, Fresh to 200) and merge.
+  for (let i = 0; i < list.length; i += 30) {
+    try {
+      const j = await getJson(`${GT_BASE}/networks/solana/tokens/multi/${list.slice(i, i + 30).join(",")}`, keyHeaders());
+      for (const d of j.data ?? []) {
+        const a = d.attributes ?? {};
+        if (a.address) out.set(a.address, { name: a.name ?? null, imageUrl: a.image_url ?? null });
+      }
+    } catch { /* images are additive; never fail the feed over them */ }
+  }
   return out;
 }
 
