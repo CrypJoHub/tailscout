@@ -20,6 +20,7 @@ export function toDisplay(t, lang = "en") {
     buys24: t.buys24, sells24: t.sells24,
     createdAt: t.createdAt, score: t.score, reasons: t.reasons, flags: t.flags,
     clusters: t.clusterData ?? null, clusterLine: t.clusterLine ?? null,
+    clusterPendingLabel: t.clusterPendingLabel ?? null,
     verdict: verdict(t.score, lang), explanation: explainToken(t, lang),
     quoteOnly: t.quoteOnly ?? false,
     poolUrl: t.poolAddress ? `https://www.geckoterminal.com/solana/pools/${t.poolAddress}` : null,

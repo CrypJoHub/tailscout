@@ -12,7 +12,7 @@ import { checkWatched } from "./guardian.js";
 import { askTokens } from "./ask.js";
 import { buildFresh } from "./fresh.js";
 import { buildTicker } from "./ticker.js";
-import { lookupToken } from "./lookup.js";
+import { lookupToken, clusterPoll } from "./lookup.js";
 import { getPoolChart } from "./chart.js";
 import { normalizeLang } from "./i18n.js";
 
@@ -70,6 +70,18 @@ createServer(async (req, res) => {
         res.end(JSON.stringify(chart));
       } catch (e) {
         const code = e.code === "NO_DATA" ? 404 : e.code ? 400 : 500;
+        res.writeHead(code, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: e.message ?? String(e) }));
+      }
+    } else if (req.url.startsWith("/api/clusters")) {
+      const u = new URL(req.url, "http://localhost");
+      const lang = normalizeLang(u.searchParams.get("lang"));
+      try {
+        const out = await clusterPoll(u.searchParams.get("address") ?? "", lang);
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify(out));
+      } catch (e) {
+        const code = e.code === "BAD_ADDRESS" ? 400 : 500;
         res.writeHead(code, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ error: e.message ?? String(e) }));
       }

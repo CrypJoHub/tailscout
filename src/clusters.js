@@ -307,6 +307,31 @@ export function getCachedClusters(mint) {
   return hit.result;
 }
 
+// Synchronous state of one mint's analysis, for the non-blocking lookup
+// and the /api/clusters poll: "done" (a completed result is cached —
+// possibly null when no holder data could be fetched), "running" (an
+// analysis is in flight), or "none" (never started, or cache expired).
+export function getClusterState(mint) {
+  if (!mint) return { status: "none", result: null };
+  const hit = cache.get(mint);
+  if (!hit) return { status: "none", result: null };
+  if (hit.promise) return { status: "running", result: null };
+  const ttl = hit.result ? CACHE_TTL_MS : FAIL_TTL_MS;
+  if (Date.now() - hit.at >= ttl) return { status: "none", result: null };
+  return { status: "done", result: hit.result };
+}
+
+// Fire-and-forget: kick off the analysis without awaiting it.
+// analyzeClusters already dedupes concurrent runs for a mint and writes
+// the result to the cache when it lands. (No seed data is passed: the
+// analysis sources its own base holder list — RPC largest accounts, or
+// the same CoinGecko top-holders fallback — so callers have nothing
+// extra to hand it.)
+export function startClusterAnalysis(mint) {
+  if (!mint) return;
+  analyzeClusters(mint).catch(() => {});
+}
+
 function signalKey(entity) {
   const has = (s) => entity.signals.includes(s);
   if (has("funder") && has("owner")) return "cluster_sig_both";
@@ -344,6 +369,9 @@ export function applyClusters(t, analysis, lang = "en") {
 
 // On-demand path (single-token lookup): run (or reuse) the analysis and
 // apply it. Never throws — RPC trouble just means no cluster data.
+// NOTE: this BLOCKS on the analysis (seconds on a cold mint). The live
+// lookup path uses attachClusters() below instead; this remains for
+// callers that explicitly want the completed result.
 export async function enrichWithClusters(t, lang = "en") {
   if (!t?.tokenAddress) return t;
   try {
@@ -352,6 +380,25 @@ export async function enrichWithClusters(t, lang = "en") {
   } catch {
     return t;
   }
+}
+
+// Non-blocking lookup path: if a completed analysis is cached, apply it
+// exactly as enrichWithClusters would. Otherwise start the analysis in
+// the background and mark the token pending — no flag, no score change —
+// so the response returns at normal lookup speed and the client polls
+// /api/clusters for the finished result.
+export function attachClusters(t, lang = "en") {
+  if (!t?.tokenAddress) return t;
+  const state = getClusterState(t.tokenAddress);
+  if (state.status === "done") {
+    return state.result ? applyClusters(t, state.result, lang) : t;
+  }
+  startClusterAnalysis(t.tokenAddress);
+  if (t.clusterApplied || t.clusterData) return t;
+  const out = { ...t };
+  out.clusterData = { checked: false, pending: true };
+  out.clusterPendingLabel = tr(lang, "cluster_checking");
+  return out;
 }
 
 // Feed path: apply only what an earlier lookup already cached.
