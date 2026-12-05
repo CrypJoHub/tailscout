@@ -136,6 +136,7 @@
   .ask-pager button:hover:not(:disabled) { transform:translateY(-1px); box-shadow:var(--btn-shadow-hover, var(--shadow)); }
   .ask-pager button:disabled { opacity:.45; cursor:default; }
   .ask-page-info { color:var(--mut); font-size:13px; }
+  #listPager { max-width:860px; width:100%; margin:18px auto 26px; padding:0 20px; }
   #askResults { display:grid; gap:16px; }
   @keyframes drop { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
   .alerts-box h2 { font-size:14px; margin:0 0 4px; letter-spacing:.06em; text-transform:uppercase; }
@@ -168,7 +169,7 @@
   #alertsBtn { padding:8px 17px; font-size:12.5px; cursor:pointer; color:var(--txt); white-space:nowrap; }
   #themeBtn { padding:8px 17px; margin-top:0; }
   .meta button { padding:7px 16px; }
-  .watch { padding:6px 14px; }
+  .watch { padding:3px 10px; font-size:11px; }
   .result-head button { padding:5px 14px; }
   .tf button { padding:4px 12px; }
   .chart-load { padding:9px 14px; }
@@ -387,6 +388,7 @@
   <div class="ask-pager" id="askPager" hidden></div>
 </main>
 <main id="feed"><div class="empty">Scouting the long tail…</div></main>
+<div class="ask-pager" id="listPager" hidden></div>
 <footer><a href="https://www.coingecko.com" target="_blank" rel="noopener" aria-label="CoinGecko"><img class="cg-logo" src="data:image/png;base64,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" alt="CoinGecko"></a><span>Powered by CoinGecko</span></footer>
 <script>
   // ---- Language selector: 25 languages. UI chrome lives here; card text,
@@ -518,12 +520,35 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
     });
   }
 
+  // ---- List pagination: the feed pages 25 at a time (up to 3 pages,
+  // page 1 is the Top 25), Fresh pages 20 at a time (up to 10 pages of
+  // older launches). One shared pager under the list, styled like the
+  // Ask pager and reusing its labels.
+  const FEED_PAGE_SIZE = 25, FRESH_PAGE_SIZE = 20;
+  let feedPage = 0, freshPage = 0;
+  const listPagerEl = document.getElementById('listPager');
+  function renderListPager(total, pageSize, page, go) {
+    const pages = Math.ceil(total / pageSize);
+    if (pages <= 1) { listPagerEl.hidden = true; listPagerEl.innerHTML = ''; return; }
+    listPagerEl.innerHTML = `<button type="button" id="listPrevBtn" ${page === 0 ? 'disabled' : ''}>${L('askPrev')}</button>`
+      + `<span class="ask-page-info">${L('askPage', { p: page + 1, n: pages })}</span>`
+      + `<button type="button" id="listNextBtn" ${page >= pages - 1 ? 'disabled' : ''}>${L('askNext')}</button>`;
+    listPagerEl.hidden = false;
+    document.getElementById('listPrevBtn').onclick = () => go(page - 1);
+    document.getElementById('listNextBtn').onclick = () => go(page + 1);
+  }
+
   function render() {
     const watch = getWatch(); setWatch(watch);
     const list = showWatchOnly ? tokens.filter(t => watch.has(t.poolAddress)) : tokens;
-    if (!list.length) { feedEl.innerHTML = '<div class="empty">' + (showWatchOnly ? L('emptyWatch') : L('emptyFeed')) + '</div>'; return; }
-    feedEl.innerHTML = list.map((t, i) => cardHtml({ ...t, rank: i + 1 }, watch)).join('');
+    if (!list.length) { feedEl.innerHTML = '<div class="empty">' + (showWatchOnly ? L('emptyWatch') : L('emptyFeed')) + '</div>'; listPagerEl.hidden = true; return; }
+    const pages = Math.ceil(list.length / FEED_PAGE_SIZE);
+    if (feedPage >= pages) feedPage = pages - 1;
+    if (feedPage < 0) feedPage = 0;
+    const slice = list.slice(feedPage * FEED_PAGE_SIZE, feedPage * FEED_PAGE_SIZE + FEED_PAGE_SIZE);
+    feedEl.innerHTML = slice.map((t, i) => cardHtml({ ...t, rank: feedPage * FEED_PAGE_SIZE + i + 1 }, watch)).join('');
     bindWatch(feedEl); bindCharts(feedEl);
+    renderListPager(list.length, FEED_PAGE_SIZE, feedPage, (p) => { feedPage = p; render(); feedEl.scrollIntoView({ behavior: 'smooth' }); });
   }
   let lastSearch = null;
   function renderResult() {
@@ -788,9 +813,14 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
   let freshTokens = [], viewFresh = false;
   function renderFresh() {
     const watch = getWatch();
-    if (!freshTokens.length) { feedEl.innerHTML = '<div class="empty">' + L('freshEmpty') + '</div>'; return; }
-    feedEl.innerHTML = freshTokens.map((t, i) => cardHtml({ ...t, rank: i + 1 }, watch)).join('');
+    if (!freshTokens.length) { feedEl.innerHTML = '<div class="empty">' + L('freshEmpty') + '</div>'; listPagerEl.hidden = true; return; }
+    const pages = Math.ceil(freshTokens.length / FRESH_PAGE_SIZE);
+    if (freshPage >= pages) freshPage = pages - 1;
+    if (freshPage < 0) freshPage = 0;
+    const slice = freshTokens.slice(freshPage * FRESH_PAGE_SIZE, freshPage * FRESH_PAGE_SIZE + FRESH_PAGE_SIZE);
+    feedEl.innerHTML = slice.map((t, i) => cardHtml({ ...t, rank: freshPage * FRESH_PAGE_SIZE + i + 1 }, watch)).join('');
     bindWatch(feedEl); bindCharts(feedEl);
+    renderListPager(freshTokens.length, FRESH_PAGE_SIZE, freshPage, (p) => { freshPage = p; renderFresh(); feedEl.scrollIntoView({ behavior: 'smooth' }); });
   }
   async function loadFresh() {
     try {
