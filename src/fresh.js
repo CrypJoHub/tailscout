@@ -6,7 +6,7 @@
 // Safety flags come free from the scorer: a pool under 6 hours old picks
 // up the young pool flag, thin and one sided pools are flagged too, so a
 // brand new launch arrives with its warnings already printed.
-import { newSolanaPools, normalisePool, tokensMulti } from "./coingecko.js";
+import { newSolanaPools, normalisePool, tokensMulti, applyTokenFigures } from "./coingecko.js";
 import { scoreToken } from "./score.js";
 import { enrichTop } from "./enrich.js";
 import { toDisplay } from "./feed.js";
@@ -39,9 +39,22 @@ export async function buildFresh(lang = "en") {
   }
   const all = [...byToken.values(), ...noToken];
   all.sort((a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0));
-  const top = all.slice(0, 200).map((t) => ({ ...t, ...scoreToken(t, lang) }));
+  const sliced = all.slice(0, 200);
+  // Headline price / FDV / market cap from CoinGecko's token-level
+  // aggregation (one batch call, the same figures the feed and search
+  // use), applied before scoring so every surface agrees on a token's
+  // numbers. Pool data still drives liquidity, volume, flow and age.
+  const media = await tokensMulti(sliced.map((t) => t.tokenAddress));
+  for (const t of sliced) {
+    const m = media.get(t.tokenAddress);
+    if (m) {
+      applyTokenFigures(t, m);
+      if (!t.imageUrl) t.imageUrl = m.imageUrl;
+      if (!t.tokenName) t.tokenName = m.name;
+    }
+  }
+  const top = sliced.map((t) => ({ ...t, ...scoreToken(t, lang) }));
   const enriched = await enrichTop(top, 8, { preserveOrder: true, lang });
-  const media = await tokensMulti(enriched.map((t) => t.tokenAddress));
   for (const t of enriched) {
     const m = media.get(t.tokenAddress);
     if (m) {

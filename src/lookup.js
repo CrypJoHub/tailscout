@@ -11,7 +11,7 @@
 // (searching USDC returned a GRAM report). Those tokens are now reported
 // from their own CoinGecko token-level data instead, and a token
 // GeckoTerminal does not know at all returns a clean not-found.
-import { tokenPools, tokenMeta, normalisePool, tokensMulti } from "./coingecko.js";
+import { tokenPools, tokenMeta, normalisePool, tokensMulti, coinMetadata, applyTokenFigures } from "./coingecko.js";
 import { scoreToken } from "./score.js";
 import { enrichToken } from "./enrich.js";
 import { attachClusters, getClusterState, startClusterAnalysis } from "./clusters.js";
@@ -41,24 +41,29 @@ export async function lookupToken(address, lang = "en") {
     Promise.all([1, 2, 3].map((p) => tokenPools(addr, p).catch(() => []))),
     tokenMeta(addr),
   ]);
+  // Pools stay in GeckoTerminal's own ranked order (pages in order,
+  // no re-sorting): the head of the token's pool list is the pool
+  // GeckoTerminal itself designates as the token's top pool — the same
+  // pool its top_pools relationship names, verified identical on every
+  // sampled token. That ranking is also what keeps spoof pools out: a
+  // pool advertising billions in fake reserves does NOT become
+  // GeckoTerminal's top pool, whereas sorting by reserve here would
+  // crown exactly that pool (the original dead-pool bug), and sorting
+  // by 24h volume crowned a different pool than the main pool
+  // GeckoTerminal shows (JUP: the volume-first pool held $400K against
+  // the main pool's $1.35M, so the card's "liquidity in its main pool"
+  // and the pool age were both wrong for the token's real market).
   const normalised = pages.flat().map(normalisePool).filter((t) => t.poolAddress);
-  normalised.sort((a, b) => b.liquidityUsd - a.liquidityUsd);
   const basePools = normalised.filter((t) => t.tokenAddress === addr);
   if (basePools.length) {
-    // Rank by 24h volume, never by reserve alone: dead and spoof pools
-    // advertise the biggest reserves at stale prices on zero trades (a
-    // dead ZEUS pool quoted 129x CoinGecko's price). The most-traded
-    // pool is the token's real market.
-    basePools.sort((a, b) => (b.volume.h24 - a.volume.h24) || (b.liquidityUsd - a.liquidityUsd));
-    const best = basePools[0];
+    // The token's main pool is GeckoTerminal's top pool: prefer the
+    // pool its token record names, else the highest-ranked base pool
+    // in GeckoTerminal's own list order.
+    const best = (meta?.topPoolAddress && basePools.find((t) => t.poolAddress === meta.topPoolAddress)) || basePools[0];
     // Price and FDV come from CoinGecko's token-level aggregation (the
     // same figures coingecko.com shows), not one pool's possibly stale
     // quote. Pool data still drives liquidity, volume, flow and age.
-    if (meta) {
-      if (meta.priceUsd) best.priceUsd = meta.priceUsd;
-      if (meta.fdvUsd != null) best.fdvUsd = meta.fdvUsd;
-      if (meta.marketCapUsd != null) best.marketCapUsd = meta.marketCapUsd;
-    }
+    applyTokenFigures(best, meta);
     const scored = { ...best, ...scoreToken(best, lang) };
     const enriched = attachClusters(await enrichToken(scored, lang), lang);
     if (!enriched.imageUrl) {
@@ -75,13 +80,26 @@ export async function lookupToken(address, lang = "en") {
     err.code = "NOT_FOUND";
     throw err;
   }
-  const deepest = normalised[0] ?? null;
+  const deepest = normalised.length ? [...normalised].sort((a, b) => b.liquidityUsd - a.liquidityUsd)[0] : null;
   // Pool choice for a quote-side token: GeckoTerminal's own top pool for
   // the token, never the deepest-by-reserve pool — spoof pools advertise
   // billions in fake reserves (a "MONERO / USDC" pool claims $8B) and
   // would poison both the link and the liquidity figure. Liquidity is
   // the token's own total reserve across its pools for the same reason.
   const poolAddress = meta.topPoolAddress ?? deepest?.poolAddress ?? null;
+  // The token's own 24h change cannot come from a pool (a pool's change
+  // describes its BASE token, and this token is never the base). Take
+  // CoinGecko's coin-level figure when the token is listed there; when
+  // it is not, leave the change unknown — null renders as "—" — rather
+  // than printing a flat 0% the token never had.
+  let change24 = null;
+  if (meta.coingeckoCoinId) {
+    try {
+      const coin = await coinMetadata(meta.coingeckoCoinId);
+      const c = coin?.market_data?.price_change_percentage_24h;
+      if (typeof c === "number" && isFinite(c)) change24 = c;
+    } catch { /* unknown stays unknown */ }
+  }
   const t = {
     tokenAddress: addr,
     poolAddress,
@@ -94,7 +112,7 @@ export async function lookupToken(address, lang = "en") {
     liquidityUsd: meta.reserveUsd ?? deepest?.liquidityUsd ?? 0,
     volume: { m5: 0, m30: 0, h1: 0, h6: 0, h24: meta.volumeH24 },
     txns: { m30: 0, h1: 0 },
-    change: { m5: 0, m30: 0, h1: 0, h6: 0, h24: 0 },
+    change: { m5: 0, m30: 0, h1: 0, h6: 0, h24: change24 },
     buys24: 0,
     sells24: 0,
     buySellRatio: null, // pool flow describes the base token, not this one

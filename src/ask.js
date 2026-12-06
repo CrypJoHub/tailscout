@@ -29,7 +29,7 @@
 //   distributed  "well distributed", "no whales"
 //                                   top 10 holders at most 40%, and only
 //                                   tokens that HAVE holder data can match
-import { topSolanaPools, normalisePool, tokensMulti } from "./coingecko.js";
+import { topSolanaPools, normalisePool, tokensMulti, applyTokenFigures } from "./coingecko.js";
 import { scoreToken } from "./score.js";
 import { enrichTop } from "./enrich.js";
 import { toDisplay } from "./feed.js";
@@ -49,11 +49,15 @@ const bySafest = (a, b) => (b.score - a.score) || ((b.liquidityUsd ?? 0) - (a.li
 
 // ---- Ecosystem scan set -------------------------------------------------
 // The candidate pool for Ask: CoinGecko's top Solana pools, pages 1 to 8
-// (about 160 pools), deduped to one entry per token (its deepest pool),
-// majors and stables removed, every token's name and picture batch filled.
-// The set is language neutral (scoring happens per request, in the
-// caller's language) and is cached in module memory for 120 seconds, so
-// a burst of asks costs one scan, not one scan per question.
+// (about 160 pools), deduped to one entry per token (GeckoTerminal's
+// own top pool for the token when it is among the scanned pools, else
+// its deepest scanned pool), majors and stables removed, every token's
+// name and picture batch filled, headline price / FDV aligned to
+// CoinGecko's token-level figures like every other surface. The set is
+// language neutral (scoring happens per request, in the caller's
+// language) and is cached in module memory for 60 seconds — the same
+// freshness budget as the rest of the platform — so a burst of asks
+// costs one scan, not one scan per question.
 let scanList = null;
 let scanAt = 0;
 let scanBuilding = null;
@@ -62,34 +66,42 @@ async function buildScanSet() {
   const pages = await Promise.all(
     [1, 2, 3, 4, 5, 6, 7, 8].map((p) => topSolanaPools(p).catch(() => []))
   );
-  const byToken = new Map();
+  const candidates = new Map(); // tokenAddress -> pools seen for it
   for (const p of pages.flat()) {
     const t = normalisePool(p);
     if (!t.poolAddress || !t.tokenAddress) continue;
     if (NOT_MEMES.has((t.tokenSymbol ?? "").toUpperCase())) continue;
-    const prev = byToken.get(t.tokenAddress);
-    if (!prev || t.liquidityUsd > prev.liquidityUsd) byToken.set(t.tokenAddress, t);
+    if (!candidates.has(t.tokenAddress)) candidates.set(t.tokenAddress, []);
+    candidates.get(t.tokenAddress).push(t);
   }
-  const list = [...byToken.values()];
-  // Batch fill name + picture, 30 addresses per tokensMulti call.
-  const addresses = list.map((t) => t.tokenAddress);
+  // Batch token data (name, picture, token-level figures, and
+  // GeckoTerminal's designated top pool) for every candidate token.
+  const addresses = [...candidates.keys()];
   const chunks = [];
   for (let i = 0; i < addresses.length; i += 30) chunks.push(addresses.slice(i, i + 30));
   const medias = await Promise.all(chunks.map((c) => tokensMulti(c)));
-  for (const media of medias) {
-    for (const t of list) {
-      const m = media.get(t.tokenAddress);
-      if (m) {
-        if (!t.imageUrl) t.imageUrl = m.imageUrl;
-        if (!t.tokenName) t.tokenName = m.name;
-      }
+  const meta = new Map();
+  for (const media of medias) for (const [k, v] of media) meta.set(k, v);
+  const list = [];
+  for (const [addr, pools] of candidates) {
+    const m = meta.get(addr);
+    // The token's main pool is GeckoTerminal's top pool when the scan
+    // saw it; the deepest scanned pool is the fallback (the old rule,
+    // kept for tokens whose top pool trades outside the top pages).
+    const chosen = (m?.topPoolAddress && pools.find((t) => t.poolAddress === m.topPoolAddress))
+      || pools.reduce((a, b) => (b.liquidityUsd > a.liquidityUsd ? b : a));
+    applyTokenFigures(chosen, m);
+    if (m) {
+      if (!chosen.imageUrl) chosen.imageUrl = m.imageUrl;
+      if (!chosen.tokenName) chosen.tokenName = m.name;
     }
+    list.push(chosen);
   }
   return list;
 }
 
 async function ecosystemScan() {
-  if (scanList && Date.now() - scanAt < 120_000) return scanList;
+  if (scanList && Date.now() - scanAt < 60_000) return scanList;
   if (!scanBuilding) {
     scanBuilding = buildScanSet()
       .then((list) => { scanList = list; scanAt = Date.now(); scanBuilding = null; return list; })

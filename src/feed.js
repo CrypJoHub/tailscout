@@ -1,7 +1,7 @@
 // Shared feed pipeline — used by the local server (src/server.js) and the
 // Vercel serverless function (api/feed.js). Builds the scored, enriched,
 // explained token feed in the exact shape the UI consumes.
-import { trendingSolanaPools, normalisePool, tokensMulti } from "./coingecko.js";
+import { trendingSolanaPools, normalisePool, tokensMulti, applyTokenFigures } from "./coingecko.js";
 import { scoreToken } from "./score.js";
 import { explainToken, verdict } from "./explain.js";
 import { enrichTop } from "./enrich.js";
@@ -61,10 +61,27 @@ export async function buildFeed(lang = "en") {
   }
   const byHeat = (a, b) => trendHeat(b) - trendHeat(a) || b.volume.h1 - a.volume.h1;
   const ranked = [...collected.slice(0, 25)].sort(byHeat).concat([...collected.slice(25)].sort(byHeat));
+  // Every card gets the token's picture + real name (one batch call),
+  // and its headline price / FDV / market cap from CoinGecko's
+  // token-level aggregation — the same figures contract search uses —
+  // so a token shows identical headline numbers in the feed and in its
+  // search report (pool-level FDV ran up to ~1.6% off the token-level
+  // figure GeckoTerminal headlines). Applied BEFORE scoring so the
+  // score's own FDV reason uses the same figure the card prints.
+  // Pool data still drives liquidity, volume, flow and age.
+  const media = await tokensMulti(ranked.map((t) => t.tokenAddress));
+  for (const t of ranked) {
+    const m = media.get(t.tokenAddress);
+    if (m) {
+      applyTokenFigures(t, m);
+      if (!t.imageUrl) t.imageUrl = m.imageUrl;
+      if (!t.tokenName) t.tokenName = m.name;
+    }
+  }
   const scored = ranked.map((t) => ({ ...t, ...scoreToken(t, lang) }));
   const enriched = await enrichTop(scored, 10, { preserveOrder: true, lang });
-  // Every card gets the token's picture + real name (one batch call).
-  const media = await tokensMulti(enriched.map((t) => t.tokenAddress));
+  // Enrichment can leave a top token's name/picture empty when its info
+  // call came back thin — refill from the batch data, as before.
   for (const t of enriched) {
     const m = media.get(t.tokenAddress);
     if (m) {

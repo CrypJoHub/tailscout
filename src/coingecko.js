@@ -94,7 +94,12 @@ export function normalisePool(pool) {
 
 // Batch token identity (name + image) for up to 30 addresses in ONE call —
 // used so every card can show the token's picture, not just enriched ones.
-// Returns a Map: address -> { name, imageUrl }. Works keyless too.
+// Also returns the token-level market figures (price, FDV, market cap —
+// the aggregated numbers CoinGecko itself headlines for the token) and
+// GeckoTerminal's own top pool for the token, so callers can align pool
+// reports with them the way contract search already does.
+// Returns a Map: address -> { name, imageUrl, priceUsd, fdvUsd,
+// marketCapUsd, topPoolAddress }. Works keyless too.
 export async function tokensMulti(addresses) {
   const list = [...new Set(addresses.filter(Boolean))];
   const out = new Map();
@@ -106,11 +111,33 @@ export async function tokensMulti(addresses) {
       const j = await getJson(`${GT_BASE}/networks/solana/tokens/multi/${list.slice(i, i + 30).join(",")}`, keyHeaders());
       for (const d of j.data ?? []) {
         const a = d.attributes ?? {};
-        if (a.address) out.set(a.address, { name: a.name ?? null, imageUrl: a.image_url ?? null });
+        if (a.address) out.set(a.address, {
+          name: a.name ?? null,
+          imageUrl: a.image_url ?? null,
+          priceUsd: a.price_usd != null ? parseFloat(a.price_usd) : null,
+          fdvUsd: a.fdv_usd != null ? parseFloat(a.fdv_usd) : null,
+          marketCapUsd: a.market_cap_usd != null ? parseFloat(a.market_cap_usd) : null,
+          topPoolAddress: (d.relationships?.top_pools?.data?.[0]?.id ?? "").replace(/^solana_/, "") || null,
+        });
       }
     } catch { /* images are additive; never fail the feed over them */ }
   }
   return out;
+}
+
+// Override a pool report's headline price / FDV / market cap with the
+// token-level aggregated figures (the ones CoinGecko headlines for the
+// token itself), when they exist. Pool data still drives liquidity,
+// volume, flow and age. Shared by contract search, the feed, Fresh and
+// the Ask scan so the same token shows the same headline figures on
+// every surface. Guards mirror the original search fix: a missing or
+// zero figure never overwrites a real pool figure.
+export function applyTokenFigures(t, m) {
+  if (!t || !m) return t;
+  if (m.priceUsd) t.priceUsd = m.priceUsd;
+  if (m.fdvUsd != null) t.fdvUsd = m.fdvUsd;
+  if (m.marketCapUsd != null) t.marketCapUsd = m.marketCapUsd;
+  return t;
 }
 
 // SOL market snapshot from the main CoinGecko API (price + windowed

@@ -30,7 +30,12 @@ export async function buildTicker() {
   return out.map((t) => ({
     symbol: t.tokenSymbol,
     tokenAddress: t.tokenAddress,
-    priceUsd: t.priceUsd,
+    // Token-level price (CoinGecko's aggregated figure, the one the
+    // cards show) when the batch data has it; the trending pool's own
+    // price otherwise. The 24h change stays the trending pool's — it
+    // is the token's main pool in practice, and token-level data
+    // carries no change figure.
+    priceUsd: meta.get(t.tokenAddress)?.priceUsd || t.priceUsd,
     change24: t.change.h24,
     imageUrl: meta.get(t.tokenAddress)?.imageUrl ?? null,
   }));
