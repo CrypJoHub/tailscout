@@ -1004,6 +1004,16 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
     if (el && el.dataset.addr) scoutAddress(el.dataset.addr);
   });
   loadTicker(); setInterval(loadTicker, 60000);
+  // Belt item sizes change at the 560px breakpoint, which changes the
+  // belt's half-width; re-size shortly after any window resize so the
+  // pace stays at ~45px/s instead of drifting until the next refresh.
+  let beltResizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(beltResizeTimer);
+    beltResizeTimer = setTimeout(() => {
+      if (!tickerEl.hidden && tickerTrack.children.length) sizeBelt();
+    }, 200);
+  });
   // Fresh launches move fast: while the Fresh tab is open, pull the
   // newest pools every minute so the list updates live, no page refresh.
     setInterval(() => { if (viewFresh) loadFresh(); }, 60000);
