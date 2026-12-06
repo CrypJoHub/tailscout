@@ -175,10 +175,11 @@
 .switch[aria-checked="true"] { background:var(--acc); border-color:var(--acc); }
 .switch[aria-checked="true"] .knob { left:16px; }
 .switch:disabled { opacity:.5; cursor:default; }
-  footer { max-width:860px; width:100%; margin:auto auto 0; padding:0 20px 30px; color:var(--mut); font-size:13px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; }
+  footer { max-width:860px; width:100%; margin:auto auto 0; padding:0 20px 30px; color:var(--mut); font-size:13px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; }
   .cg-logo { width:24px; height:24px; display:block; }
   .cg-row { display:flex; align-items:center; justify-content:center; gap:8px; }
-  .social-row { display:flex; align-items:center; justify-content:center; gap:12px; }
+  /* The attribution line's words sit right of the block centre (24px logo + 8px gap on their left), so the button row shifts by half of that (16px) to centre on the words themselves. */
+  .social-row { display:flex; align-items:center; justify-content:center; gap:12px; transform:translateX(16px); }
   .social-btn { width:25px; height:25px; border-radius:50%; background:var(--card); box-shadow:var(--btn-shadow); display:inline-flex; align-items:center; justify-content:center; color:var(--mut); text-decoration:none; transition:box-shadow .18s ease, transform .18s ease, color .18s ease; }
   .social-btn:hover { box-shadow:var(--btn-shadow-hover); transform:translateY(-2px); color:var(--txt); }
   .social-btn svg { width:13px; height:13px; display:block; }
