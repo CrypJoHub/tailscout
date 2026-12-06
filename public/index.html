@@ -20,6 +20,10 @@
   body { margin:0; background:var(--bg); color:var(--txt); font:14px/1.55 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-feature-settings:"tnum" 1; display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; }
   button, input { font:inherit; }
   button, input { font:inherit; }
+  /* App-shell wrappers: inert (display:contents) below 701px, so phones
+     lay out exactly as if the wrappers were not there; they become the
+     static and scroll regions in the >=701px shell block further down. */
+  .shell-top, .shell-scroll { display:contents; }
   header { padding:0 20px 8px; max-width:860px; width:100%; margin:0 auto; position:relative; }
   .topbar { position:sticky; top:6px; z-index:45; margin:22px clamp(10px, 2vw, 28px) 0; padding:0; }
   .brand { display:flex; align-items:center; gap:12px; background:var(--card); border-radius:999px; box-shadow:var(--shadow); padding:12px 14px 12px 24px; }
@@ -30,7 +34,9 @@
   :root[data-theme="dark"] .logo-day { display:none; }
   :root[data-theme="dark"] .logo-night { display:block; }
   #themeBtn { background:var(--card); color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:6px 13px; cursor:pointer; font-size:12.5px; white-space:nowrap; margin-top:4px; }
-  #themeBtn.on { border-color:var(--acc); color:var(--acc); }
+  /* The theme toggle stays neutral in both modes: no accent green on
+     it, ever — its icon is drawn in the plain theme foreground. */
+  #themeBtn.on { border-color:var(--line); color:var(--txt); }
   h1 { font-size:28px; margin:0 0 4px; letter-spacing:-.5px; }
   h1 .tail { color:var(--acc); }
   .sub { color:var(--mut); margin:70px 0 6px; max-width:60ch; }
@@ -178,7 +184,10 @@
     transition:transform .15s ease, box-shadow .15s ease, color .15s ease, background .15s ease;
   }
   #alertsBtn { padding:8px 17px; font-size:12.5px; cursor:pointer; color:var(--txt); white-space:nowrap; }
-  #themeBtn { padding:8px 17px; margin-top:0; }
+  #themeBtn { padding:8px 17px; margin-top:0; display:inline-flex; align-items:center; justify-content:center; }
+  /* Imprinted sun/moon: a solid monochrome silhouette in the theme
+     foreground with a soft stamped shadow — engraved, not emoji. */
+  #themeBtn svg { display:block; filter:drop-shadow(0 1px 1px rgba(0,0,0,.28)); }
   .meta button { padding:7px 16px; }
   .watch { padding:3px 10px; font-size:11px; }
   .result-head button { padding:5px 14px; }
@@ -189,7 +198,7 @@
   #themeBtn:hover, #alertsBtn:hover, #langBtn:hover, .meta button:hover, .watch:hover, .result-head button:hover, .tf button:hover, .chart-load:hover, #notifyBtn:hover, #alertsClose:hover, .search button:hover, .ask-ex:hover {
     transform:translateY(-1px); box-shadow:var(--btn-shadow-hover);
   }
-  .meta button.on, .watch.on, .tf button.on, #notifyBtn.on, #themeBtn.on {
+  .meta button.on, .watch.on, .tf button.on, #notifyBtn.on {
     background:color-mix(in srgb, var(--acc) 13%, var(--card)); color:var(--acc);
   }
   /* Dark theme only: the Watch button turns white so it is easy to spot on dark cards.
@@ -348,6 +357,22 @@
   @media (min-width:1600px) {
     #feed, #askResults { grid-template-columns:repeat(4, minmax(0, 1fr)); }
   }
+  /* ===== App-shell scrolling: tablets and up =====
+     The page itself stops scrolling. The top bar, the trending belt and
+     the header controls (Ask box, Feed/Fresh/Watchlist tabs, search bar)
+     sit in .shell-top and never move; the views, the pager and the
+     footer live in .shell-scroll, which flexes to fill the rest of the
+     viewport height and scrolls. Inside the scroller the column is a
+     flex column like the body was, so the footer's margin-top:auto pin
+     and the 100px content-to-footer gap behave exactly as before.
+     Phones (<=700px) are untouched: the wrappers stay display:contents
+     and the whole page scrolls as it always has. */
+  @media (min-width:701px) {
+    body { height:100dvh; overflow:hidden; }
+    .shell-top { display:block; flex:none; width:100%; }
+    .shell-scroll { display:flex; flex-direction:column; flex:1 1 auto; min-height:0; width:100%; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; position:relative; }
+    .shell-scroll > * { flex:none; }
+  }
 </style>
 </head>
 <body>
@@ -405,13 +430,14 @@
     })();
   })();
 </script>
+<div class="shell-top">
 <div class="topbar">
   <div class="brand">
       <div class="logo"><img class="logo-img logo-day" src="data:image/png;base64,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" alt="TailScout"><img class="logo-img logo-night" src="data:image/png;base64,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" alt="TailScout"></div>
       <div class="brand-actions">
         <button id="alertsBtn" type="button" aria-label="Alerts"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span class="badge" id="alertsBadge" hidden>0</span></button>
         <button id="langBtn" type="button" title="Language" aria-label="Choose language"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> EN</button>
-        <button id="themeBtn" type="button" title="Toggle day / night display" aria-label="Toggle day / night display">☾</button>
+        <button id="themeBtn" type="button" title="Toggle day / night display" aria-label="Toggle day / night display"></button>
       </div>
     </div>
   <div class="alerts-panel" id="alertsPanel" hidden>
@@ -463,6 +489,8 @@
   </form>
   <div class="search-err" id="searchErr" hidden></div>
 </header>
+</div>
+<div class="shell-scroll" id="shellScroll">
 <main id="resultMain" hidden>
   <div class="result-head"><span id="searchResultLabel">Search result</span><button id="clearResult" type="button">Clear ✕</button></div>
   <div id="result"></div>
@@ -479,6 +507,7 @@
 <main id="feed"><div class="empty">Scouting the long tail…</div></main>
 <div class="ask-pager" id="listPager" hidden></div>
 <footer><a href="https://www.coingecko.com" target="_blank" rel="noopener" aria-label="CoinGecko"><img class="cg-logo" src="data:image/png;base64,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" alt="CoinGecko"></a><span>Powered by CoinGecko</span></footer>
+</div>
 <script>
   // ---- Language selector: 25 languages. UI chrome lives here; card text,
   // score reasons, flags and alert reasons come translated from the API
@@ -641,6 +670,17 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
   }
   let lastSearch = null;
   let resultReturnY = 0; // feed scroll position to restore when the lone result view closes
+  // ---- App-shell scrolling: on displays >=701px wide the page itself
+  // never scrolls — the top bar, belt and header controls stay static
+  // in .shell-top and the views scroll inside #shellScroll instead.
+  // These helpers read and write whichever scroller the current display
+  // uses, so every scroll capture/restore in the app works in both
+  // modes. On phones they are exactly window.scrollY / window.scrollTo.
+  const shellScrollEl = document.getElementById('shellScroll');
+  const shellMQ = window.matchMedia('(min-width: 701px)');
+  function tsScrollY() { return shellMQ.matches ? shellScrollEl.scrollTop : window.scrollY; }
+  function tsScrollTo(y) { if (shellMQ.matches) shellScrollEl.scrollTo(0, y); else window.scrollTo(0, y); }
+  function tsResetRegionScroll() { if (shellMQ.matches) shellScrollEl.scrollTop = 0; }
   function renderResult() {
     if (!lastSearch) return;
     resultEl.innerHTML = cardHtml(lastSearch, getWatch());
@@ -793,7 +833,7 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || 'Lookup failed.');
       lastSearch = j.token;
-      if (resultMain.hidden) resultReturnY = window.scrollY;
+      if (resultMain.hidden) resultReturnY = tsScrollY();
       renderResult();
       resultMain.hidden = false;
       askMain.hidden = true; // one focused view at a time
@@ -887,7 +927,7 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || 'Ask failed.');
       lastAskQuery = query; lastAskData = j; askPage = 0;
-      if (askMain.hidden) askReturnY = window.scrollY;
+      if (askMain.hidden) askReturnY = tsScrollY();
       renderAsk();
       resultMain.hidden = true;
       feedEl.hidden = true;
@@ -950,11 +990,15 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
     document.getElementById('watchBtn').classList.toggle('on', !viewFresh && showWatchOnly);
     document.getElementById('freshBtn').classList.toggle('on', viewFresh);
   }
-  document.getElementById('allBtn').onclick = () => { viewFresh = false; showWatchOnly = false; syncViewButtons(); render(); };
-  document.getElementById('watchBtn').onclick = () => { viewFresh = false; showWatchOnly = true; syncViewButtons(); render(); };
-  document.getElementById('freshBtn').onclick = () => { viewFresh = true; syncViewButtons(); if (freshTokens.length) renderFresh(); else loadFresh(); };
+  document.getElementById('allBtn').onclick = () => { viewFresh = false; showWatchOnly = false; syncViewButtons(); render(); tsResetRegionScroll(); };
+  document.getElementById('watchBtn').onclick = () => { viewFresh = false; showWatchOnly = true; syncViewButtons(); render(); tsResetRegionScroll(); };
+  document.getElementById('freshBtn').onclick = () => { viewFresh = true; syncViewButtons(); if (freshTokens.length) renderFresh(); else loadFresh(); tsResetRegionScroll(); };
   const themeBtn = document.getElementById('themeBtn');
-  function syncThemeBtn() { const dark = document.documentElement.dataset.theme !== 'light'; themeBtn.textContent = dark ? '☀' : '☾'; themeBtn.classList.toggle('on', !dark); }
+  const THEME_ICON_MOON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.6 14.2A8.6 8.6 0 0 1 9.8 3.4a.6.6 0 0 0-.8-.8 10.4 10.4 0 1 0 12.4 12.4.6.6 0 0 0-.8-.8z"/></svg>';
+  const THEME_ICON_SUN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.4" fill="currentColor" stroke="none"/><path d="M12 2.8v2.4M12 18.8v2.4M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M2.8 12h2.4M18.8 12h2.4M4.9 19.1l1.7-1.7M17.4 6.6l1.7-1.7"/></svg>';
+  // The toggle shows where a tap takes you: the moon in day mode
+  // (tap for night), the sun in night mode (tap for day).
+  function syncThemeBtn() { const dark = document.documentElement.dataset.theme !== 'light'; themeBtn.innerHTML = dark ? THEME_ICON_SUN : THEME_ICON_MOON; themeBtn.classList.toggle('on', !dark); }
   themeBtn.onclick = () => {
     const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
     document.documentElement.dataset.theme = next;
@@ -1633,7 +1677,7 @@ const notifySwitch = document.getElementById('notifySwitch');
     }
     dvToken = t; dvRange = '24h'; dvGeom = null;
     if (detailMain.hidden) {
-      dvScrollY = window.scrollY; // keep the feed position when hopping token → token
+      dvScrollY = tsScrollY(); // keep the feed position when hopping token → token
       dvOriginView = opts.origin || (!resultMain.hidden ? 'result' : !askMain.hidden ? 'ask' : 'base');
     }
     renderDetail();
@@ -1643,7 +1687,10 @@ const notifySwitch = document.getElementById('notifySwitch');
     askMain.hidden = true;
     feedEl.hidden = true;
     listPagerEl.hidden = true;
-    window.scrollTo(0, Math.max(0, detailMain.offsetTop - 104));
+    if (shellMQ.matches) {
+      const dvTop = detailMain.getBoundingClientRect().top - shellScrollEl.getBoundingClientRect().top + shellScrollEl.scrollTop;
+      shellScrollEl.scrollTo(0, Math.max(0, dvTop - 14));
+    } else window.scrollTo(0, Math.max(0, detailMain.offsetTop - 104));
     dvLoadChart();
     dvMaybePoll();
     if (!opts.history) tsNavPush('detail', { addr: t.tokenAddress || addr, origin: dvOriginView });
@@ -1667,7 +1714,7 @@ const notifySwitch = document.getElementById('notifySwitch');
       feedEl.hidden = false;
       renderActive();
     }
-    window.scrollTo(0, dvScrollY);
+    tsScrollTo(dvScrollY);
   }
 
   // The on-page "← Back" button: when this detail page owns the current
@@ -1748,8 +1795,8 @@ const notifySwitch = document.getElementById('notifySwitch');
     const wasResult = !resultMain.hidden, wasAsk = !askMain.hidden;
     tsShowBase();
     if (!restoredScroll) {
-      if (wasResult) window.scrollTo(0, resultReturnY);
-      else if (wasAsk) window.scrollTo(0, askReturnY);
+      if (wasResult) tsScrollTo(resultReturnY);
+      else if (wasAsk) tsScrollTo(askReturnY);
     }
   });
 
