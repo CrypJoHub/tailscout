@@ -8,6 +8,26 @@
 
 import { tr } from "./i18n.js";
 
+// Wrapped SOL's mint. Solana itself is never introduced by size — it is
+// the chain's native token (see expl_s1_sol in i18n.js).
+const SOL_MINT = "So11111111111111111111111111111111111111112";
+
+// Which intro template a token gets. The size tier follows the same cap
+// figure the sentence prints (FDV, or market cap when FDV is unknown):
+// micro under $100K, small under $1M, mid-sized under $50M, large at or
+// above $50M. An unknown cap keeps the historical default (small).
+// SOL is detected by mint; the symbol is only a fallback for payloads
+// that carry no address at all, so a copycat "SOL" token with its own
+// mint still gets a size tier.
+function introKey(t, cap) {
+  if (t.tokenAddress === SOL_MINT || (t.tokenAddress == null && t.tokenSymbol === "SOL")) return "expl_s1_sol";
+  if (cap == null || !isFinite(cap) || cap <= 0) return "expl_s1";
+  if (cap < 100_000) return "expl_s1_micro";
+  if (cap < 1_000_000) return "expl_s1";
+  if (cap < 50_000_000) return "expl_s1_mid";
+  return "expl_s1_big";
+}
+
 const money = (n, lang) => {
   if (n == null || !isFinite(n) || n === 0) return tr(lang, "unknown");
   if (n >= 1e6) return "$" + (n / 1e6).toFixed(2) + "M";
@@ -27,7 +47,7 @@ export function explainToken(t, lang = "en") {
   const fdv = t.fdvUsd ?? t.marketCapUsd;
 
   // Sentence 1 — what it is: a long-tail token with size, liquidity and age.
-  const s1 = tr(lang, "expl_s1", { sym: t.tokenSymbol, fdv: money(fdv, lang), liq: money(t.liquidityUsd, lang) }) +
+  const s1 = tr(lang, introKey(t, fdv), { sym: t.tokenSymbol, fdv: money(fdv, lang), liq: money(t.liquidityUsd, lang) }) +
     (ageDays != null ? tr(lang, ageDays < 1 ? "expl_age_h" : "expl_age_d", { n: ageDays < 1 ? (ageDays * 24).toFixed(0) : ageDays.toFixed(0) }) + "." : ".");
 
   // Sentence 2 — why it's moving / what the trading looks like right now.
