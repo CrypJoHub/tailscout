@@ -144,6 +144,10 @@
   .ask-pager button:disabled { opacity:.45; cursor:default; }
   .ask-page-info { color:var(--mut); font-size:13px; }
   #listPager { max-width:860px; width:100%; margin:18px auto 100px; padding:0 20px; }
+  /* When the shared pager is visible it must hug the list: the 100px footer breathing room lives in the pager's bottom margin, so the feed's own 100px bottom padding drops out. When the pager is hidden (single-page list), the padding stays and keeps the 100px gap to the footer. */
+  #feed:has(+ #listPager:not([hidden])) { padding-bottom:0; }
+  /* Ask's pager sits inside its main (grid gap 16px), so a near-zero top margin makes it hug its results the same ~18px way. */
+  #askPager { margin-top:2px; }
   #askResults { display:grid; gap:16px; }
   @keyframes drop { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
   .alerts-box h2 { font-size:14px; margin:0 0 4px; letter-spacing:.06em; text-transform:uppercase; }
@@ -737,7 +741,7 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
   const resultMain = document.getElementById('resultMain');
   const resultEl = document.getElementById('result');
   const searchErr = document.getElementById('searchErr');
-  document.getElementById('clearResult').onclick = () => { resultMain.hidden = true; resultEl.innerHTML = ''; searchErr.hidden = true; lastSearch = null; lastSearchAddr = null; feedEl.hidden = false; document.getElementById('searchInput').value = ''; };
+  document.getElementById('clearResult').onclick = () => { resultMain.hidden = true; resultEl.innerHTML = ''; searchErr.hidden = true; lastSearch = null; lastSearchAddr = null; feedEl.hidden = false; renderActive(); document.getElementById('searchInput').value = ''; };
   // Scout an address and show it alone. The search bar is only for addresses
   // the user types themselves — callers like the alerts panel pass the address
   // directly and must never write it into the search input.
@@ -754,6 +758,7 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
       resultMain.hidden = false;
       askMain.hidden = true; // one focused view at a time
       feedEl.hidden = true; // scouting one token replaces the feed — show it alone
+      listPagerEl.hidden = true; // the shared pager belongs to the feed/fresh list, not to a lone result
       resultMain.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (e) {
       searchErr.textContent = e.message; searchErr.hidden = false;
@@ -842,6 +847,7 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
       renderAsk();
       resultMain.hidden = true;
       feedEl.hidden = true;
+      listPagerEl.hidden = true; // the shared pager belongs to the feed/fresh list, not to Ask results
       askMain.hidden = false;
       askMain.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (e) {
@@ -854,7 +860,7 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
     document.getElementById('askInput').value = q;
     runAsk(q);
   });
-  document.getElementById('clearAsk').onclick = () => { askMain.hidden = true; askResultsEl.innerHTML = ''; lastAskData = null; lastAskQuery = null; askPage = 0; askPagerEl.hidden = true; feedEl.hidden = false; };
+  document.getElementById('clearAsk').onclick = () => { askMain.hidden = true; askResultsEl.innerHTML = ''; lastAskData = null; lastAskQuery = null; askPage = 0; askPagerEl.hidden = true; feedEl.hidden = false; renderActive(); };
 
   async function load() {
     try {
