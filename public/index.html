@@ -638,6 +638,7 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
     renderListPager(list.length, FEED_PAGE_SIZE, feedPage, (p) => { feedPage = p; render(); feedEl.scrollIntoView({ behavior: 'smooth' }); });
   }
   let lastSearch = null;
+  let resultReturnY = 0; // feed scroll position to restore when the lone result view closes
   function renderResult() {
     if (!lastSearch) return;
     resultEl.innerHTML = cardHtml(lastSearch, getWatch());
@@ -768,11 +769,20 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
   const resultMain = document.getElementById('resultMain');
   const resultEl = document.getElementById('result');
   const searchErr = document.getElementById('searchErr');
-  document.getElementById('clearResult').onclick = () => { resultMain.hidden = true; resultEl.innerHTML = ''; searchErr.hidden = true; lastSearch = null; lastSearchAddr = null; feedEl.hidden = false; renderActive(); document.getElementById('searchInput').value = ''; };
+  function closeResultView() { resultMain.hidden = true; resultEl.innerHTML = ''; searchErr.hidden = true; lastSearch = null; lastSearchAddr = null; feedEl.hidden = false; renderActive(); document.getElementById('searchInput').value = ''; }
+  document.getElementById('clearResult').onclick = () => {
+    // The Clear button and the device/browser Back button take the same
+    // path: if this result view owns the current history entry, go back
+    // and let the popstate router close the view.
+    document.getElementById('searchInput').value = '';
+    if (window.__tsNavCurrentIs && window.__tsNavCurrentIs('result')) history.back();
+    else closeResultView();
+  };
   // Scout an address and show it alone. The search bar is only for addresses
   // the user types themselves — callers like the alerts panel pass the address
   // directly and must never write it into the search input.
-  async function scoutAddress(addr) {
+  async function scoutAddress(addr, opts = {}) {
+    if (window.__dvOpen && window.__tsCloseDetailForSwitch) window.__tsCloseDetailForSwitch();
     const btn = document.getElementById('searchBtn');
     lastSearchAddr = addr;
     searchErr.hidden = true; btn.disabled = true; btn.textContent = L('scouting');
@@ -781,12 +791,14 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || 'Lookup failed.');
       lastSearch = j.token;
+      if (resultMain.hidden) resultReturnY = window.scrollY;
       renderResult();
       resultMain.hidden = false;
       askMain.hidden = true; // one focused view at a time
       feedEl.hidden = true; // scouting one token replaces the feed — show it alone
       listPagerEl.hidden = true; // the shared pager belongs to the feed/fresh list, not to a lone result
       resultMain.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (!opts.history && window.__tsNavPush) window.__tsNavPush('result', { addr });
     } catch (e) {
       searchErr.textContent = e.message; searchErr.hidden = false;
     } finally { btn.disabled = false; btn.textContent = L('scoutIt'); }
@@ -811,6 +823,7 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
   let lastAskQuery = null;
   let lastAskData = null;
   let askPage = 0;
+  let askReturnY = 0; // feed scroll position to restore when the Ask view closes
 
   function askCardHtml(t, watch) {
     const why = `<div class="ask-why"><div class="ask-why-title">${L('askWhy')}</div><ul>${(t.matchReasons || []).map(r => `<li>${esc(r)}</li>`).join('')}</ul></div>`;
@@ -861,7 +874,8 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
     askMain.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  async function runAsk(q) {
+  async function runAsk(q, opts = {}) {
+    if (window.__dvOpen && window.__tsCloseDetailForSwitch) window.__tsCloseDetailForSwitch();
     const query = (q ?? '').trim();
     if (!query) return;
     const btn = document.getElementById('askBtn');
@@ -871,12 +885,14 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || 'Ask failed.');
       lastAskQuery = query; lastAskData = j; askPage = 0;
+      if (askMain.hidden) askReturnY = window.scrollY;
       renderAsk();
       resultMain.hidden = true;
       feedEl.hidden = true;
       listPagerEl.hidden = true; // the shared pager belongs to the feed/fresh list, not to Ask results
       askMain.hidden = false;
       askMain.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (!opts.history && window.__tsNavPush) window.__tsNavPush('ask', { query });
     } catch (e) {
       searchErr.textContent = e.message; searchErr.hidden = false;
     } finally { btn.disabled = false; }
@@ -887,7 +903,12 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
     document.getElementById('askInput').value = q;
     runAsk(q);
   });
-  document.getElementById('clearAsk').onclick = () => { askMain.hidden = true; askResultsEl.innerHTML = ''; lastAskData = null; lastAskQuery = null; askPage = 0; askPagerEl.hidden = true; feedEl.hidden = false; renderActive(); };
+  function closeAskView() { askMain.hidden = true; askResultsEl.innerHTML = ''; lastAskData = null; lastAskQuery = null; askPage = 0; askPagerEl.hidden = true; feedEl.hidden = false; renderActive(); }
+  document.getElementById('clearAsk').onclick = () => {
+    // Same path as the device/browser Back button (see clearResult).
+    if (window.__tsNavCurrentIs && window.__tsNavCurrentIs('ask')) history.back();
+    else closeAskView();
+  };
 
   async function load() {
     try {
@@ -1281,7 +1302,7 @@ const notifySwitch = document.getElementById('notifySwitch');
     if (typeof dvRefresh === 'function') dvRefresh();
     load(); pollAlerts(); pollGuardian();
     if (viewFresh) loadFresh();
-    if (lastAskQuery && !askMain.hidden) runAsk(lastAskQuery);
+    if (lastAskQuery && !askMain.hidden) runAsk(lastAskQuery, { history: true });
     if (lastSearchAddr && lastSearch) {
       try {
         const r = await fetch('/api/token?address=' + encodeURIComponent(lastSearchAddr) + '&' + langParam());
@@ -1309,6 +1330,7 @@ const notifySwitch = document.getElementById('notifySwitch');
   const detailMain = document.getElementById('detailMain');
   const detailEl = document.getElementById('detail');
   let dvToken = null, dvRange = '24h', dvScrollY = 0, dvUid = 0, dvGeom = null;
+  let dvOriginView = 'base'; // the in-app view the open detail was launched from ('base' | 'result' | 'ask')
 
   const dvPrice = (n) => n == null || !isFinite(n) ? '—' : '$' + (n >= 1 ? n.toFixed(2) : n.toPrecision(3));
   const dvShort = (a) => a ? a.slice(0, 4) + '…' + a.slice(-4) : '—';
@@ -1569,7 +1591,7 @@ const notifySwitch = document.getElementById('notifySwitch');
     } catch (e) {}
   }
 
-  async function openDetail(addr, pre) {
+  async function openDetail(addr, pre, opts = {}) {
     let t = null;
     if (pre) t = pre; // caller (scoutAddress) already fetched this payload
     else try {
@@ -1582,7 +1604,10 @@ const notifySwitch = document.getElementById('notifySwitch');
       if (!t) { searchErr.textContent = e.message; searchErr.hidden = false; return; }
     }
     dvToken = t; dvRange = '24h'; dvGeom = null;
-    if (detailMain.hidden) dvScrollY = window.scrollY; // keep the feed position when hopping token → token
+    if (detailMain.hidden) {
+      dvScrollY = window.scrollY; // keep the feed position when hopping token → token
+      dvOriginView = opts.origin || (!resultMain.hidden ? 'result' : !askMain.hidden ? 'ask' : 'base');
+    }
     renderDetail();
     detailMain.hidden = false;
     window.__dvOpen = true;
@@ -1593,18 +1618,112 @@ const notifySwitch = document.getElementById('notifySwitch');
     window.scrollTo(0, Math.max(0, detailMain.offsetTop - 104));
     dvLoadChart();
     dvMaybePoll();
+    if (!opts.history) tsNavPush('detail', { addr: t.tokenAddress || addr, origin: dvOriginView });
   }
 
-  function closeDetail() {
+  // Raw close: hide the detail page and restore whichever in-app view it
+  // was opened from, at the scroll position that view was left at. Used by
+  // the popstate router and by in-app view switches — never pushes or pops
+  // history itself.
+  function closeDetailUI() {
     dvStopPolling();
     detailMain.hidden = true;
     window.__dvOpen = false;
     detailEl.innerHTML = '';
     dvToken = null; dvGeom = null;
-    feedEl.hidden = false;
-    renderActive();
+    if (dvOriginView === 'result' && lastSearch) {
+      resultMain.hidden = false; askMain.hidden = true; feedEl.hidden = true; listPagerEl.hidden = true;
+    } else if (dvOriginView === 'ask' && lastAskData) {
+      askMain.hidden = false; resultMain.hidden = true; feedEl.hidden = true; listPagerEl.hidden = true;
+    } else {
+      feedEl.hidden = false;
+      renderActive();
+    }
     window.scrollTo(0, dvScrollY);
   }
+
+  // The on-page "← Back" button: when this detail page owns the current
+  // history entry, go back and let popstate close the view, so the button
+  // and the device/browser Back button can never diverge. If the detail
+  // was reached without such an entry, close directly.
+  function closeDetail() {
+    if (window.__tsNavCurrentIs && window.__tsNavCurrentIs('detail')) { history.back(); return; }
+    closeDetailUI();
+  }
+
+  // Closing the detail because the user switched to another view (tabs,
+  // Ask): the detail's history entry is rewritten to the view it covered,
+  // so a later Back lands on that view instead of resurrecting the detail.
+  function closeDetailForSwitch() {
+    if (detailMain.hidden) return;
+    const cur = tsNavState();
+    if (cur && cur.view === 'detail') {
+      const extra = dvOriginView === 'result' ? { addr: lastSearchAddr } : dvOriginView === 'ask' ? { query: lastAskQuery } : {};
+      history.replaceState(tsViewState(dvOriginView, extra), '', location.href);
+    }
+    closeDetailUI();
+  }
+  window.__tsCloseDetailForSwitch = closeDetailForSwitch;
+
+  // ---- History API integration -------------------------------------
+  // The app swaps views in JS; without history entries the device/browser
+  // Back button leaves the site from any swapped view. Full-view swaps
+  // (token detail, lone search result, Ask results) push a state, and a
+  // single popstate router restores the view each entry names. In-view
+  // interactions (pagination, tabs, panels, theme/language) never push.
+  function tsViewState(view, extra) { return Object.assign({ __ts: 1, view }, extra || {}); }
+  function tsNavState() { const st = history.state; return st && st.__ts ? st : null; }
+  function tsNavPush(view, extra) {
+    const st = tsViewState(view, extra);
+    const cur = tsNavState();
+    if (cur && cur.view === st.view && cur.addr === st.addr && cur.query === st.query) { history.replaceState(st, '', location.href); return; }
+    history.pushState(st, '', location.href);
+  }
+  window.__tsNavPush = tsNavPush;
+  window.__tsNavCurrentIs = (view) => { const st = tsNavState(); return !!st && st.view === view; };
+  try { history.scrollRestoration = 'manual'; } catch (e) {}
+  // The app always boots to the base list view, whatever entry a reload
+  // or a restored session happened to land on — Back from here exits the
+  // site normally, no traps.
+  history.replaceState(tsViewState('base'), '', location.href);
+
+  function tsShowResult() {
+    if (!lastSearch) return false;
+    renderResult();
+    resultMain.hidden = false; askMain.hidden = true; feedEl.hidden = true; listPagerEl.hidden = true;
+    return true;
+  }
+  function tsShowAsk() {
+    if (!lastAskData) return false;
+    renderAsk();
+    askMain.hidden = false; resultMain.hidden = true; feedEl.hidden = true; listPagerEl.hidden = true;
+    return true;
+  }
+  function tsShowBase() {
+    resultMain.hidden = true; askMain.hidden = true;
+    if (feedEl.hidden) { feedEl.hidden = false; renderActive(); }
+  }
+  window.addEventListener('popstate', () => {
+    const st = tsNavState();
+    const view = st ? st.view : 'base';
+    if (view === 'detail') {
+      if (!detailMain.hidden && dvToken && dvToken.tokenAddress === st.addr) return;
+      openDetail(st.addr, null, { history: true, origin: st.origin });
+      return;
+    }
+    let restoredScroll = false;
+    if (!detailMain.hidden) { closeDetailUI(); restoredScroll = true; }
+    if (view === 'result') { if (resultMain.hidden && !tsShowResult()) tsShowBase(); return; }
+    if (view === 'ask') { if (askMain.hidden && !tsShowAsk()) tsShowBase(); return; }
+    // Base entry: close whichever full view is on screen (its data stays
+    // in memory, so Forward can restore it) and show the list again.
+    const wasResult = !resultMain.hidden, wasAsk = !askMain.hidden;
+    tsShowBase();
+    if (!restoredScroll) {
+      if (wasResult) window.scrollTo(0, resultReturnY);
+      else if (wasAsk) window.scrollTo(0, askReturnY);
+    }
+  });
 
   // Keep an open detail page in step with the rest of the app: the main
   // script calls dvRefresh() after theme/language changes (passing the
@@ -1619,11 +1738,11 @@ const notifySwitch = document.getElementById('notifySwitch');
   };
   ['allBtn', 'watchBtn', 'freshBtn'].forEach(id => {
     const b = document.getElementById(id);
-    if (b) b.addEventListener('click', () => { if (!detailMain.hidden) closeDetail(); });
+    if (b) b.addEventListener('click', () => { if (!detailMain.hidden) closeDetailForSwitch(); });
   });
-  document.querySelectorAll('.ask-ex').forEach(b => b.addEventListener('click', () => { if (!detailMain.hidden) closeDetail(); }));
+  document.querySelectorAll('.ask-ex').forEach(b => b.addEventListener('click', () => { if (!detailMain.hidden) closeDetailForSwitch(); }));
   document.addEventListener('submit', (ev) => {
-    if (ev.target && ev.target.id === 'askForm' && !detailMain.hidden) closeDetail();
+    if (ev.target && ev.target.id === 'askForm' && !detailMain.hidden) closeDetailForSwitch();
   }, true);
 
   // Capture phase: claim card Scout clicks before the app-wide bubble
