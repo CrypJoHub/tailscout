@@ -1442,10 +1442,27 @@ const notifySwitch = document.getElementById('notifySwitch');
   // reasons[] (neutral score notes) stay out — they already live in
   // "Why this score?". Flags are server-generated localized strings,
   // reused as they arrive. No flags -> narrative-only, no empty list.
+  // The narrative sentence is generated FROM flags[0] (explain.js:
+  // risk_prefix + flags[0] with its first letter lowered), so the flag
+  // the narrative already states is dropped from the list — otherwise
+  // the top risk appears twice in a row. The match is a normalized
+  // containment check against the narrative text (case, whitespace and
+  // trailing period ignored), flags[0] first; dvPatchClusters re-renders
+  // through dvStoryHtml, so a late-arriving flag dedupes the same way.
+  function dvRiskListFlags(t, ex) {
+    const flags = (t.flags || []).slice();
+    if (!ex.biggestRisk || !flags.length) return flags;
+    const norm = (s) => String(s).toLowerCase().replace(/\s+/g, ' ').replace(/[.\s]+$/, '').trim();
+    const narrative = norm(ex.biggestRisk);
+    const hit = (f) => { const nf = norm(f); return nf.length > 0 && narrative.includes(nf); };
+    const idx = hit(flags[0]) ? 0 : flags.findIndex(hit);
+    if (idx >= 0) flags.splice(idx, 1);
+    return flags;
+  }
   function dvStoryHtml(t) {
     const ex = t.explanation || {};
     if (!(ex.whatItIs || ex.whyMoving || ex.biggestRisk)) return '';
-    const flags = (t.flags || []);
+    const flags = dvRiskListFlags(t, ex);
     return `<h3 class="dv-h">The full story</h3>
         ${ex.whatItIs ? `<h4>What it is</h4><p>${esc(ex.whatItIs)}</p>` : ''}
         ${ex.whyMoving ? `<h4>Why it's moving</h4><p>${esc(ex.whyMoving)}</p>` : ''}
