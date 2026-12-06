@@ -6,7 +6,7 @@ import { buildTicker } from "../src/ticker.js";
 export default async function handler(req, res) {
   try {
     const tokens = await buildTicker();
-    res.setHeader("Cache-Control", "s-maxage=60, stale-while-revalidate=60");
+    res.setHeader("Cache-Control", "s-maxage=45, stale-while-revalidate=15");
     res.status(200).json({ updatedAt: new Date().toISOString(), tokens });
   } catch (e) {
     res.status(500).json({ error: e.message ?? String(e) });

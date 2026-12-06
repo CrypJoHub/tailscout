@@ -8,7 +8,7 @@ export default async function handler(req, res) {
   try {
     const pools = String(req.query?.pools ?? "").split(",").map((s) => s.trim()).filter(Boolean);
     const tokens = await checkWatched(pools, normalizeLang(req.query?.lang));
-    res.setHeader("Cache-Control", "s-maxage=60, stale-while-revalidate=120");
+    res.setHeader("Cache-Control", "s-maxage=45, stale-while-revalidate=15");
     res.status(200).json({ updatedAt: new Date().toISOString(), tokens });
   } catch (e) {
     res.status(500).json({ error: e.message ?? String(e) });
