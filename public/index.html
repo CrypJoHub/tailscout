@@ -310,6 +310,8 @@
   .dv-story h4 { font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--acc); margin:9px 0 2px; }
   .dv-story h4:first-of-type { margin-top:0; }
   .dv-story p { margin:0; font-size:12px; }
+  .dv-story .dv-riskflags { list-style:none; margin:6px 0 0; padding:0; }
+  .dv-story .dv-riskflags li { color:var(--warn); font-size:12px; margin-top:4px; }
   .dv-actions { display:grid; gap:8px; }
   .dv-pool { display:block; text-align:center; border:1px solid var(--acc); color:var(--acc); background:color-mix(in srgb, var(--acc) 10%, var(--card)); border-radius:10px; padding:8px 12px; font-weight:700; font-size:12.5px; text-decoration:none; }
   .dv-addr { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
@@ -1433,13 +1435,21 @@ const notifySwitch = document.getElementById('notifySwitch');
         ${t.clusters && t.clusters.pending ? `<div class="dv-checking" id="dvClusterChecking">🔍 ${esc(t.clusterPendingLabel || 'Checking holder clusters…')}</div>` : ''}`;
   }
 
+  // The Full story's Biggest risk section lists the token's major red
+  // flags — every entry in t.flags[] is one (score.js calls them "red
+  // flags" and explain.js calls an empty flags[] "no major red flags").
+  // The list sits under the existing narrative risk sentence; the
+  // reasons[] (neutral score notes) stay out — they already live in
+  // "Why this score?". Flags are server-generated localized strings,
+  // reused as they arrive. No flags -> narrative-only, no empty list.
   function dvStoryHtml(t) {
     const ex = t.explanation || {};
     if (!(ex.whatItIs || ex.whyMoving || ex.biggestRisk)) return '';
+    const flags = (t.flags || []);
     return `<h3 class="dv-h">The full story</h3>
         ${ex.whatItIs ? `<h4>What it is</h4><p>${esc(ex.whatItIs)}</p>` : ''}
         ${ex.whyMoving ? `<h4>Why it's moving</h4><p>${esc(ex.whyMoving)}</p>` : ''}
-        ${ex.biggestRisk ? `<h4>Biggest risk</h4><p>${esc(ex.biggestRisk)}</p>` : ''}`;
+        ${ex.biggestRisk ? `<h4>Biggest risk</h4><p>${esc(ex.biggestRisk)}</p>${flags.length ? `<ul class="dv-riskflags">${flags.map(f => `<li>⚠ ${esc(f)}</li>`).join('')}</ul>` : ''}` : ''}`;
   }
 
   function renderDetail() {
