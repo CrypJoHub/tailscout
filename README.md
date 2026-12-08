@@ -19,7 +19,7 @@ The **Fresh tab** lists the newest Solana pools from CoinGecko's new pools feed,
 
 **Live demo: https://tailscout-tau.vercel.app**, deployed on Vercel (free tier) from this repo; the feed at `/api/feed` runs the same pipeline as the local server.
 
-## Why this wins
+## Why it's essential
 
 - The product *is* the hackathon theme: long, tail discovery.
 - Deep CoinGecko usage: GeckoTerminal DEX API (pools, trending, new launches)
