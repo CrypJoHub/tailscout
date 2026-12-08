@@ -62,6 +62,9 @@ const html = await readFile(new URL("../public/index.html", import.meta.url), "u
 
 createServer(async (req, res) => {
   try {
+    // Route on the pathname only — a query string (e.g. the ?token=
+    // deep link) must not turn "/" into a 404.
+    const pathname = new URL(req.url, "http://localhost").pathname;
     if (req.url.startsWith("/api/chart")) {
       const u = new URL(req.url, "http://localhost");
       try {
@@ -130,15 +133,15 @@ createServer(async (req, res) => {
       const data = await cachedFeed(lang);
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify(data));
-    } else if (req.url === "/logo-day.png" || req.url === "/logo-night.png" || req.url === "/favicon.png") {
-      const png = await readFile(new URL(`../public${req.url}`, import.meta.url));
+    } else if (pathname === "/logo-day.png" || pathname === "/logo-night.png" || pathname === "/favicon.png") {
+      const png = await readFile(new URL(`../public${pathname}`, import.meta.url));
       res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" });
       res.end(png);
-    } else if (req.url === "/sw.js") {
+    } else if (pathname === "/sw.js") {
       const sw = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
       res.writeHead(200, { "Content-Type": "text/javascript", "Cache-Control": "no-cache" });
       res.end(sw);
-    } else if (req.url === "/" || req.url === "/index.html") {
+    } else if (pathname === "/" || pathname === "/index.html") {
       res.writeHead(200, { "Content-Type": "text/html" });
       res.end(html);
     } else {
