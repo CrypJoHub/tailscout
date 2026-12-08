@@ -1853,6 +1853,16 @@ const notifySwitch = document.getElementById('notifySwitch');
     const b = ev.target && ev.target.closest ? ev.target.closest('.scout[data-scout]') : null;
     if (b && b.dataset.scout) { ev.preventDefault(); ev.stopPropagation(); openDetail(b.dataset.scout); }
   }, true);
+
+  // Deep link: /?token=<mint> opens straight into that token's scout
+  // page (the Telegram bot/channel cards link here). Invalid or unknown
+  // addresses just leave the feed as-is.
+  try {
+    const deepToken = new URLSearchParams(location.search).get('token');
+    if (deepToken && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(deepToken.trim())) {
+      openDetail(deepToken.trim());
+    }
+  } catch (e) { /* deep link is best-effort */ }
 </script>
 </body>
 </html>
