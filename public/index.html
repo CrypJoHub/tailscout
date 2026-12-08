@@ -567,8 +567,25 @@ ig: { alerts:"Ọkwa", langTitle:"🌐 Asụsụ", langHint:"Họrọ asụsụ 
 <script>
   const feedEl = document.getElementById('feed');
   // ---- Language state (UI dict + TS_LANGS are defined in the script above)
+  // First visit: open in the visitor's browser language when TailScout
+  // supports it (a Russian browser opens in Russian), else English. A
+  // language the visitor picks themselves is saved and always wins.
   let currentLang = 'en';
-  try { currentLang = localStorage.getItem('tailscout-lang') || 'en'; } catch (e) {}
+  try {
+    const savedLang = localStorage.getItem('tailscout-lang');
+    if (savedLang) {
+      currentLang = savedLang;
+    } else {
+      const alias = { tl: 'fil', in: 'id' };
+      const prefs = (navigator.languages && navigator.languages.length)
+        ? navigator.languages : [navigator.language || 'en'];
+      for (const tag of prefs) {
+        const base = String(tag || '').toLowerCase().split('-')[0];
+        const code = alias[base] || base;
+        if (TS_LANGS.some(l => l[0] === code)) { currentLang = code; break; }
+      }
+    }
+  } catch (e) {}
   if (!TS_LANGS.some(l => l[0] === currentLang)) currentLang = 'en';
   const L = (key, vars) => { let s = (UI[currentLang] && UI[currentLang][key]) ?? UI.en[key] ?? key; if (vars) for (const k in vars) s = s.replaceAll('{' + k + '}', vars[k]); return s; };
   const langParam = () => 'lang=' + currentLang;
