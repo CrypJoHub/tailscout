@@ -9,13 +9,15 @@ plain English: what it is, why it's moving, and what could hurt you.
 Built for the **Long Tail** hackathon (CoinGecko API × Superteam), 1, 15 Dec 2026.
 Track: **AI Agents** (with Analytics as the data backbone).
 
-The platform is available in 25 languages, selectable from the 🌐 button in the top bar, covering the interface, the score explanations, the reasons and flags, and the market alerts.
+The platform is available in 25 languages, selectable from the language button in the top bar, covering the interface, the score explanations, the reasons and flags, and the market alerts. On a first visit it opens in the visitor's own browser language; a saved choice always wins after that.
 
 **Guardian mode** watches the tokens you star. Star a token and TailScout remembers its score, its liquidity and its holder concentration, rechecks it every minute, and warns you in the alerts panel, with a browser notification if you allow it, when the score falls away, the liquidity starts draining, or the top holders pile in, the three moves that usually come before a rug.
 
-**Ask TailScout** takes plain words instead of filter sliders. Type what you want, safe tokens under $1M, high volume, not a pump, fresh tokens with deep liquidity, and it scans the wider Solana meme ecosystem, the top pools across Solana DEXs, scores every token it finds, and answers with the safest matches first, 20 to a page, up to 100 matches, with the criteria it understood printed as chips, plus a why it matched line on every card it returns.
+**Ask TailScout** takes plain words instead of filter sliders. Type what you want, safe tokens under $1M, high volume, not a pump, fresh tokens with deep liquidity, and it scans the wider Solana meme ecosystem, the top pools across Solana DEXs, scores every token it finds, and answers with the safest matches first, 20 to a page, up to 100 matches, with the criteria it understood printed as chips, plus a why it matched line on every card it returns. When nothing matches exactly, it explains why, shows the closest tokens with the criterion each one misses, and offers one-tap relaxations with real match counts instead of a dead end.
 
 The **Fresh tab** lists the newest Solana pools from CoinGecko's new pools feed, newest first, each one scored on arrival with its age printed on the card, so a launch that is minutes old arrives with its young pool, thin liquidity and one sided trading flags already showing.
+
+**TailScout on Telegram** brings the scout to where Solana traders already are. The bot, [@tailscout_scout_bot](https://t.me/tailscout_scout_bot), scouts any contract address you send it, tracks trending and fresh tokens, and watches your starred tokens with Guardian alerts. Add it to a group or lounge and it auto-scans contract addresses shared in the chat, replying with the full scout card. The channel, [t.me/tailscout](https://t.me/tailscout), posts a card for every token entering the trending belt and for volume spikes, each linking straight to that token's scout page on the site.
 
 **Live demo: https://tailscout-tau.vercel.app**, deployed on Vercel (free tier) from this repo; the feed at `/api/feed` runs the same pipeline as the local server.
 
@@ -26,7 +28,7 @@ The **Fresh tab** lists the newest Solana pools from CoinGecko's new pools feed,
   + CoinGecko API coin metadata.
 - The agent is the demo: judges watch it read the tail and explain tokens live.
 
-## Status, v0 skeleton (working, live data)
+## Status, live product (working, live data)
 
 - `src/coingecko.js`, data layer. GeckoTerminal API (free, no key):
   trending pools, new pools, top pools on Solana + normalisation.
@@ -114,6 +116,8 @@ No dependencies to install, Node 18+ built, ins only.
       (real names, CoinGecko coin IDs) + holder concentration from top, holder
       data (LP wallet excluded), feeding score adjustments with printed reasons
 - [x] Watchlist re, checks + score, change alerts, shipped as Guardian mode, plus Ask TailScout plain language scouting and the Fresh launches tab
+- [x] Telegram bot + channel: scout/trending/fresh/watch commands, group auto-scan of shared contract addresses, trending-belt and volume-spike cards deep-linking to token scout pages
+- [x] 25 languages with browser-language auto-detect on first visit; Ask smart fallback for zero/one-match queries
 - [ ] Days 13, 14: demo video (scripted like a story, not a feature tour) + submission
 
 ## Rules of the build
