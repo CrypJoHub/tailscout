@@ -235,6 +235,141 @@ function filterMatches(list, active, criteria, lang) {
   return out;
 }
 
+// ---- Smart fallback (0 or 1 exact matches) ------------------------------
+// When almost nothing matches, the answer explains why and offers the
+// closest real tokens plus one-tap relaxations, all computed from the
+// same scanned set. The payload is structured (criterion key, actual,
+// target, delta) so the UI localises it; figures are the tokens' own,
+// never invented. Exact matches are excluded from "closest".
+function missFor(key, view, v) {
+  const rel = (x) => Math.min(2, Math.max(0, x));
+  switch (key) {
+    case "scoreMin": return { actual: view.score, target: v, delta: v - view.score, shortfall: rel((v - view.score) / v) };
+    case "fdvMax": return { actual: view.fdvUsd ?? null, target: v, delta: view.fdvUsd != null ? view.fdvUsd - v : null, shortfall: view.fdvUsd != null ? rel((view.fdvUsd - v) / v) : 2 };
+    case "fdvMin": return { actual: view.fdvUsd ?? null, target: v, delta: view.fdvUsd != null ? v - view.fdvUsd : null, shortfall: view.fdvUsd != null ? rel((v - view.fdvUsd) / v) : 2 };
+    case "liqMin": return { actual: view.liquidityUsd ?? 0, target: v, delta: v - (view.liquidityUsd ?? 0), shortfall: rel((v - (view.liquidityUsd ?? 0)) / v) };
+    case "volHigh": return { actual: view.volume24 ?? 0, target: 500_000, delta: 500_000 - (view.volume24 ?? 0), shortfall: rel((500_000 - (view.volume24 ?? 0)) / 500_000) };
+    case "volRising": {
+      const turn = view.liquidityUsd > 0 ? (view.volume24 ?? 0) / view.liquidityUsd : 0;
+      return { actual: +turn.toFixed(2), target: 3, delta: +(3 - turn).toFixed(2), shortfall: rel((3 - turn) / 3) };
+    }
+    case "steady": return { actual: view.change24 ?? 0, target: 300, delta: Math.max((view.change24 ?? 0) - 300, (view.change1h ?? 0) - 50), shortfall: rel(Math.max(((view.change24 ?? 0) - 300) / 300, ((view.change1h ?? 0) - 50) / 50)) };
+    case "fresh": {
+      const a = ageMs(view);
+      return { actual: a != null ? +(a / 3.6e6).toFixed(1) : null, target: 24, delta: a != null ? +((a / 3.6e6) - 24).toFixed(1) : null, shortfall: a != null ? rel((a / 8.64e7) - 1) : 2 };
+    }
+    case "established": {
+      const a = ageMs(view);
+      return { actual: a != null ? +(a / 8.64e7).toFixed(1) : null, target: 7, delta: a != null ? +(7 - a / 8.64e7).toFixed(1) : null, shortfall: a != null ? rel(1 - a / (7 * 8.64e7)) : 2 };
+    }
+    case "twoSided": {
+      const r = buySellRatio(view);
+      const dist = r < 0.8 ? 0.8 - r : r - 1.6;
+      return { actual: isFinite(r) ? +r.toFixed(2) : null, target: r < 0.8 ? 0.8 : 1.6, delta: +dist.toFixed(2), shortfall: rel(dist) };
+    }
+    case "distributed": return { actual: view.top10HolderPct ?? null, target: 40, delta: view.top10HolderPct != null ? +(view.top10HolderPct - 40).toFixed(1) : null, shortfall: view.top10HolderPct != null ? rel((view.top10HolderPct - 40) / 40) : 1 };
+    default: return { actual: null, target: v ?? null, delta: null, shortfall: 1 };
+  }
+}
+
+const amountPhrase = (n) => n >= 1e6 ? "$" + +(n / 1e6).toFixed(2) + "M" : n >= 1e3 ? "$" + +(n / 1e3).toFixed(2) + "K" : "$" + Math.round(n);
+
+// Canonical English query for a criteria set, phrased in the order the
+// parser reads reliably (size caps before score, score before the
+// liquidity amount — other orders mis-parse).
+function criteriaQuery(c) {
+  const parts = [];
+  if (c.fdvMin != null) parts.push("over " + amountPhrase(c.fdvMin));
+  if (c.fdvMax != null) parts.push("under " + amountPhrase(c.fdvMax));
+  if (c.scoreMin != null) parts.push(c.scoreMin === 70 ? "safe" : "score over " + c.scoreMin);
+  if (c.liqMin != null) parts.push("at least " + amountPhrase(c.liqMin) + " liquidity");
+  if (c.volHigh) parts.push("high volume");
+  if (c.volRising) parts.push("rising volume");
+  if (c.steady) parts.push("steady");
+  if (c.fresh) parts.push("fresh");
+  if (c.established) parts.push("established");
+  if (c.twoSided) parts.push("two sided");
+  if (c.distributed) parts.push("no whales");
+  return parts.join(", ");
+}
+
+function buildFallback(scored, active, criteria, lang, exact, display) {
+  const exactKeys = new Set(exact.map((t) => t.tokenAddress || t.poolAddress));
+  const ranked = [];
+  for (const t of scored) {
+    if (exactKeys.has(t.tokenAddress || t.poolAddress)) continue;
+    const view = checkView(t);
+    const passes = [], misses = [];
+    for (const [key, check, label] of active) {
+      const r = check(view, criteria[key], lang);
+      if (r != null) passes.push(r);
+      else misses.push({ key, label: label(criteria[key], lang), ...missFor(key, view, criteria[key]) });
+    }
+    if (!misses.length) continue; // exact match the enrichment step dropped; not "closest"
+    ranked.push({ t, passes, misses, shortfall: misses.reduce((s, m) => s + m.shortfall, 0) });
+  }
+  ranked.sort((a, b) => (a.misses.length - b.misses.length) || (a.shortfall - b.shortfall) || bySafest(a.t, b.t));
+  const closest = ranked.slice(0, 3).map(({ t, passes, misses }) => ({
+    ...(display ? toDisplay(t, lang) : t),
+    matchReasons: passes,
+    misses: misses.map(({ shortfall, ...m }) => m),
+  }));
+
+  // One-tap relaxations: loosen or drop one criterion at a time, counted
+  // against the same scanned set. Only options that actually broaden
+  // the result beyond the exact count are offered.
+  const variants = [];
+  const addVariant = (kind, next, params) => {
+    if (!Object.keys(next).length) return;
+    const nextActive = CHECKS.filter(([key]) => next[key] != null && next[key] !== false);
+    const count = filterMatches(scored, nextActive, next, lang).length;
+    if (count > exact.length) variants.push({ kind, ...params, query: criteriaQuery(next), count });
+  };
+  if (criteria.scoreMin != null && criteria.scoreMin > 50) {
+    const lowered = Math.max(50, criteria.scoreMin - 10);
+    addVariant("scoreLower", { ...criteria, scoreMin: lowered }, { from: criteria.scoreMin, to: lowered });
+  }
+  if (criteria.fdvMax != null) {
+    addVariant("capRaise", { ...criteria, fdvMax: criteria.fdvMax * 10 }, { from: criteria.fdvMax, to: criteria.fdvMax * 10 });
+    const { fdvMax, ...rest } = criteria;
+    addVariant("capDrop", rest, { from: criteria.fdvMax });
+  }
+  if (criteria.fdvMin != null) {
+    addVariant("floorLower", { ...criteria, fdvMin: criteria.fdvMin / 2 }, { from: criteria.fdvMin, to: criteria.fdvMin / 2 });
+  }
+  if (criteria.liqMin != null) {
+    addVariant("liqLower", { ...criteria, liqMin: criteria.liqMin / 2 }, { from: criteria.liqMin, to: criteria.liqMin / 2 });
+  }
+  for (const key of ["volHigh", "volRising", "steady", "fresh", "established", "twoSided", "distributed", "scoreMin", "liqMin", "fdvMin"]) {
+    if (criteria[key] == null) continue;
+    const { [key]: _dropped, ...rest } = criteria;
+    const labelFn = CHECKS.find(([k]) => k === key)?.[2];
+    addVariant("drop", rest, { key, label: labelFn ? labelFn(criteria[key], lang) : key });
+  }
+  const relaxations = variants.slice(0, 4);
+
+  // Plain-language why, as structured facts for the UI to localise.
+  let explanation = { kind: "generic", scanned: scored.length, exact: exact.length };
+  if (criteria.scoreMin != null && criteria.fdvMax != null) {
+    const underCap = scored.filter((t) => t.fdvUsd != null && t.fdvUsd <= criteria.fdvMax).sort(bySafest);
+    if (underCap.length && underCap[0].score < criteria.scoreMin) {
+      explanation = {
+        kind: "scoreUnderCap", cap: criteria.fdvMax, minScore: criteria.scoreMin,
+        bestScore: underCap[0].score, bestSymbol: underCap[0].tokenSymbol ?? underCap[0].symbol ?? null,
+        exact: exact.length,
+      };
+    }
+  } else if (criteria.scoreMin != null && scored.length) {
+    const best = [...scored].sort(bySafest)[0];
+    if (best.score < criteria.scoreMin) explanation = {
+      kind: "scoreOnly", minScore: criteria.scoreMin,
+      bestScore: best.score, bestSymbol: best.tokenSymbol ?? best.symbol ?? null,
+      exact: exact.length,
+    };
+  }
+  return { explanation, closest, relaxations };
+}
+
 export async function askTokens(query, lang = "en", tokens = null) {
   const criteria = parseAskQuery(query);
   const active = CHECKS.filter(([key]) => criteria[key] != null && criteria[key] !== false);
@@ -249,16 +384,17 @@ export async function askTokens(query, lang = "en", tokens = null) {
       query: String(query ?? ""), understood,
       matches: matched.slice(0, 100), totalMatches: matched.length,
       scanned: tokens.length, noCriteria: active.length === 0,
+      fallback: active.length && matched.length <= 1
+        ? buildFallback(tokens, active, criteria, lang, matched, false) : null,
     };
   }
 
   const candidates = await ecosystemScan();
-  if (!active.length) {
-    return {
+  const noCriteriaResult = {
       query: String(query ?? ""), understood, matches: [], totalMatches: 0,
-      scanned: candidates.length, noCriteria: true,
+      scanned: candidates.length, noCriteria: true, fallback: null,
     };
-  }
+  if (!active.length) return noCriteriaResult;
 
   // Score the whole ecosystem in the caller's language, safest first.
   let scored = candidates.map((t) => ({ ...t, ...scoreToken(t, lang) }));
@@ -276,9 +412,16 @@ export async function askTokens(query, lang = "en", tokens = null) {
   }
 
   let matched = filterMatches(scored, active, criteria, lang);
+  // Fallback facts must use final (post-enrichment) scores, or the
+  // explanation can contradict itself: a token enriched below the bar
+  // drops out of matches, and its pre-enrichment score must not be
+  // quoted as "the safest under the cap".
+  let scoredFinal = scored;
   if (!wantsDistributed && matched.length) {
     matched.sort(bySafest);
     const head = await enrichTop(matched.slice(0, 10), 10, { preserveOrder: true, lang });
+    const enrichedByAddr = new Map(head.map((t) => [t.tokenAddress || t.poolAddress, t]));
+    scoredFinal = scored.map((t) => enrichedByAddr.get(t.tokenAddress || t.poolAddress) ?? t);
     // Enrichment can lower a score (holder concentration feeds back as
     // an adjustment), so the enriched few are checked again with their
     // final scores: a token the holder data exposed as risky drops out
@@ -288,12 +431,14 @@ export async function askTokens(query, lang = "en", tokens = null) {
   }
   matched.sort(bySafest);
   const totalMatches = matched.length;
+  const fallback = totalMatches <= 1
+    ? buildFallback(scoredFinal, active, criteria, lang, matched, true) : null;
   matched = matched.slice(0, 100);
 
   return {
     query: String(query ?? ""), understood,
     matches: matched.map((t) => ({ ...toDisplay(t, lang), matchReasons: t.matchReasons })),
     totalMatches,
-    scanned: candidates.length, noCriteria: false,
+    scanned: candidates.length, noCriteria: false, fallback,
   };
 }
