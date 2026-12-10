@@ -17,7 +17,7 @@ The platform is available in 25 languages, selectable from the language button i
 
 The **Fresh tab** lists the newest Solana pools from CoinGecko's new pools feed, newest first, each one scored on arrival with its age printed on the card, so a launch that is minutes old arrives with its young pool, thin liquidity and one sided trading flags already showing.
 
-**TailScout on Telegram** brings the scout to where Solana traders already are. The bot, [@tailscout_scout_bot](https://t.me/tailscout_scout_bot), scouts any contract address you send it, tracks trending and fresh tokens, and watches your starred tokens with Guardian alerts. Add it to a group or lounge and it auto-scans contract addresses shared in the chat, replying with the full scout card. The channel, [t.me/tailscout](https://t.me/tailscout), posts a card for every token entering the trending belt and for volume spikes, each linking straight to that token's scout page on the site.
+**TailScout on Telegram** brings the scout to where Solana traders already are. The bot, [@tailscout_scout_bot](https://t.me/tailscout_scout_bot), scouts any contract address you send it, tracks trending and fresh tokens, and watches your starred tokens with Guardian alerts. Add it to a group or lounge and it auto-scans contract addresses shared in the chat, replying with the full scout card. The channel, [t.me/tailscout](https://t.me/tailscout), posts a card for every token entering the trending belt and for volume spikes, each linking straight to that token's scout page on the site. Group admins can also set their token with `/settoken` and get buy-alert cards for every qualifying buy — amount, SOL spent, market cap, and optionally the TailScout score with its top red flag (`/setscore off` hides it). The channel also runs a whale watch: $1M+ SOL buys, sells, and exchange inflows/outflows post as cards with each wallet's 24-hour accumulation total.
 
 **Live demo: https://tailscout-tau.vercel.app**, deployed on Vercel (free tier) from this repo; the feed at `/api/feed` runs the same pipeline as the local server.
 
@@ -117,6 +117,7 @@ No dependencies to install, Node 18+ built, ins only.
       data (LP wallet excluded), feeding score adjustments with printed reasons
 - [x] Watchlist re, checks + score, change alerts, shipped as Guardian mode, plus Ask TailScout plain language scouting and the Fresh launches tab
 - [x] Telegram bot + channel: scout/trending/fresh/watch commands, group auto-scan of shared contract addresses, trending-belt and volume-spike cards deep-linking to token scout pages
+- [x] Group buy alerts (`/settoken`, custom GIF, optional score) and $1M+ SOL whale-movement cards (buys/sells, exchange flows, 24h accumulation) on the channel
 - [x] 25 languages with browser-language auto-detect on first visit; Ask smart fallback for zero/one-match queries
 - [ ] Days 13, 14: demo video (scripted like a story, not a feature tour) + submission
 
