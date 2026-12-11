@@ -22,9 +22,24 @@ const GT_BASE = API_KEY ? "https://pro-api.coingecko.com/api/v3/onchain" : "http
 const CG_BASE = "https://pro-api.coingecko.com/api/v3";
 const keyHeaders = () => (API_KEY ? { "x-cg-pro-api-key": API_KEY } : {});
 
+// Every upstream call carries a timeout: one hanging GeckoTerminal
+// request used to stall a whole feed/ticker build (~35s observed),
+// which then timed out the bot's check-channel trending fetch.
+// 8s is generous for a single GT call; callers fan out in parallel,
+// so a build is bounded by roughly two timeout waves, not N.
+export const UPSTREAM_TIMEOUT_MS = 8_000;
+
 async function getJson(url, headers = {}) {
-  const res = await fetch(url, { headers: { Accept: "application/json", ...headers } });
-  if (!res.ok) throw new Error(`GET ${url} -> ${res.status}`);
+  const res = await fetch(url, {
+    headers: { Accept: "application/json", ...headers },
+    signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout
+      ? AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) : undefined,
+  });
+  if (!res.ok) {
+    const e = new Error(`GET ${url} -> ${res.status}`);
+    e.status = res.status;
+    throw e;
+  }
   return res.json();
 }
 
@@ -106,9 +121,13 @@ export async function tokensMulti(addresses) {
   if (!list.length) return out;
   // The multi endpoint takes up to 30 addresses per call; chunk larger
   // lists (the feed now runs to 75 tokens, Fresh to 200) and merge.
-  for (let i = 0; i < list.length; i += 30) {
+  // Chunks run in PARALLEL (they were sequential: a 165-token ticker
+  // paid 6 round-trips back to back). Each chunk still fails soft.
+  const chunks = [];
+  for (let i = 0; i < list.length; i += 30) chunks.push(list.slice(i, i + 30));
+  await Promise.all(chunks.map(async (chunk) => {
     try {
-      const j = await getJson(`${GT_BASE}/networks/solana/tokens/multi/${list.slice(i, i + 30).join(",")}`, keyHeaders());
+      const j = await getJson(`${GT_BASE}/networks/solana/tokens/multi/${chunk.join(",")}`, keyHeaders());
       for (const d of j.data ?? []) {
         const a = d.attributes ?? {};
         if (a.address) out.set(a.address, {
@@ -121,7 +140,7 @@ export async function tokensMulti(addresses) {
         });
       }
     } catch { /* images are additive; never fail the feed over them */ }
-  }
+  }));
   return out;
 }
 

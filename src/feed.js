@@ -56,8 +56,24 @@ export async function buildFeed(lang = "en") {
       collected.push(t);
     }
   };
-  for (let page = 1; page <= 8 && collected.length < 75; page++) {
-    collect(await trendingSolanaPools(page));
+  // Pages fetched in parallel waves of 4 (was one-by-one: up to 8
+  // sequential upstream round-trips before anything else could
+  // start). Collection still runs strictly in page order, so
+  // membership, dedupe and the Top-25 boundary are unchanged; a
+  // failed page in a wave is treated as empty rather than failing
+  // the whole feed, matching the ticker's behaviour. Page 1
+  // failing with nothing collected still throws (no feed at all is
+  // better than an empty one masquerading as real).
+  for (let wave = 0; wave < 2 && collected.length < 75; wave++) {
+    const pages = [1, 2, 3, 4].map((n) => wave * 4 + n);
+    const results = await Promise.all(
+      pages.map((page) => trendingSolanaPools(page).then(
+        (pools) => ({ pools }), (error) => ({ error })))
+    );
+    if (wave === 0 && results[0].error && !results.some((r) => r.pools?.length)) {
+      throw results[0].error;
+    }
+    for (const r of results) if (r.pools) collect(r.pools);
   }
   const byHeat = (a, b) => trendHeat(b) - trendHeat(a) || b.volume.h1 - a.volume.h1;
   const ranked = [...collected.slice(0, 25)].sort(byHeat).concat([...collected.slice(25)].sort(byHeat));

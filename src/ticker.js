@@ -21,12 +21,9 @@ export async function buildTicker() {
     seen.add(t.tokenAddress);
     out.push(t);
   }
-  const meta = new Map();
-  const addrs = out.map((t) => t.tokenAddress);
-  for (let i = 0; i < addrs.length; i += 30) {
-    const batch = await tokensMulti(addrs.slice(i, i + 30)).catch(() => new Map());
-    for (const [k, v] of batch) meta.set(k, v);
-  }
+  // tokensMulti chunks internally in parallel — one call for the
+  // whole belt (was a sequential 30-at-a-time loop here on top).
+  const meta = await tokensMulti(out.map((t) => t.tokenAddress)).catch(() => new Map());
   return out.map((t) => ({
     symbol: t.tokenSymbol,
     tokenAddress: t.tokenAddress,

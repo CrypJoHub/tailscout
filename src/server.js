@@ -15,19 +15,18 @@ import { buildTicker } from "./ticker.js";
 import { lookupToken, clusterPoll } from "./lookup.js";
 import { getPoolChart } from "./chart.js";
 import { normalizeLang } from "./i18n.js";
+import { cachedSWR } from "./cache.js";
 
 const PORT = process.env.PORT || 4173;
-const feedCaches = new Map(); // lang -> { at, data }
 const guardianCaches = new Map(); // pools|lang -> { at, data }
 const freshCaches = new Map(); // lang -> { at, data }
-let tickerCache = null; // { at, data } — the ticker runs on its own 1-minute cycle
 
 async function cachedTicker() {
-  if (tickerCache && Date.now() - tickerCache.at < 60_000) return tickerCache.data;
-  const tokens = await buildTicker();
-  const data = { updatedAt: new Date().toISOString(), tokens };
-  tickerCache = { at: Date.now(), data };
-  return data;
+  // Stale-while-revalidate: serve the last build instantly past
+  // 60s and refresh in the background (src/cache.js).
+  const { value: tokens, at } = await cachedSWR("ticker", 60_000, 5 * 60_000, () => buildTicker(),
+    { validate: (tokens) => tokens.length > 0 });
+  return { updatedAt: new Date(at).toISOString(), tokens };
 }
 
 async function cachedFresh(lang) {
@@ -50,12 +49,10 @@ async function cachedGuardian(pools, lang) {
 }
 
 async function cachedFeed(lang) {
-  const c = feedCaches.get(lang);
-  if (c && Date.now() - c.at < 60_000) return c.data;
-  const tokens = await buildFeed(lang);
-  const data = { updatedAt: new Date().toISOString(), tokens };
-  feedCaches.set(lang, { at: Date.now(), data });
-  return data;
+  const { value: tokens, at } = await cachedSWR(
+    `feed:${lang}`, 60_000, 5 * 60_000, () => buildFeed(lang),
+    { validate: (tokens) => tokens.length > 0 });
+  return { updatedAt: new Date(at).toISOString(), tokens };
 }
 
 const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
